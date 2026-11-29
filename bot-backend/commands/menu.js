@@ -1,5 +1,9 @@
+const fs = require('fs');
+const path = require('path');
+
 const BOT_NAME = process.env.BOT_NAME || 'MyBot';
 const PREFIX = process.env.BOT_PREFIX || '.';
+const BANNER = path.join(__dirname, '..', 'assets', 'menu_banner.jpg');
 
 const wib = () => {
   const d = new Date();
@@ -9,204 +13,115 @@ const wib = () => {
   };
 };
 
-const CATS = [
-  { key: 'sticker', label: '🎨 Sticker', cmd: 'menusticker' },
-  { key: 'download', label: '📥 Downloader', cmd: 'menudownload' },
-  { key: 'tools', label: '🛠️ Tools & Foto', cmd: 'menutools' },
-  { key: 'ai', label: '🤖 AI', cmd: 'menuai' },
-  { key: 'game', label: '🎮 Game', cmd: 'menugame' },
-  { key: 'group', label: '👥 Grup', cmd: 'menugroup' },
+const P = PREFIX;
+// [judul, [[perintah, keterangan], ...]]
+const SECTIONS = [
+  ['🎴 STICKER', [
+    [`${P}s`, 'gambar/video jadi stiker'],
+    [`${P}toimg`, 'stiker jadi gambar'],
+    [`${P}brat <teks>`, 'stiker gaya Brat'],
+    [`${P}bratvid <teks>`, 'Brat animasi'],
+    [`${P}bratvid2 <teks>`, 'Brat animasi v2'],
+    [`${P}smeme atas|bawah`, 'meme di atas foto'],
+    [`${P}saudio`, 'video jadi stiker bersuara'],
+    [`${P}stickertiktok <link>`, 'stiker dari komentar TikTok'],
+  ]],
+  ['🏮 GAMBAR & MEME', [
+    [`${P}iqc <teks>`, 'chat iPhone palsu'],
+    [`${P}meledak`, 'foto + latar meledak'],
+    [`${P}quote <teks|warna>`, 'kutipan aesthetic'],
+    [`${P}qcwa <teks>`, 'kutipan chat WhatsApp'],
+    [`${P}jarvismeme <teks>`, 'meme banner JARVIS'],
+    [`${P}nokia teks|nama|judul`, 'SMS Nokia'],
+  ]],
+  ['🍡 DOWNLOADER', [
+    [`${P}aio <link>`, 'otomatis kenali link'],
+    [`${P}tiktok <link>`, 'video TikTok'],
+    [`${P}ig <link>`, 'Instagram'],
+    [`${P}fb <link>`, 'Facebook'],
+    [`${P}yt <link>`, 'video YouTube'],
+    [`${P}ytmp3 <link>`, 'audio YouTube'],
+    [`${P}play <judul>`, 'cari & kirim lagu'],
+    [`${P}pinterest <link>`, 'Pinterest'],
+    [`${P}twitter <link>`, 'Twitter / X'],
+  ]],
+  ['🎐 TOOLS & FOTO', [
+    [`${P}translate <kode> <teks>`, 'terjemahan'],
+    [`${P}tts <teks>`, 'teks jadi suara'],
+    [`${P}ss <url>`, 'screenshot web'],
+    [`${P}shortlink <url>`, 'perpendek link'],
+    [`${P}qrcode <teks>`, 'buat QR'],
+    [`${P}cuaca <kota>`, 'cuaca'],
+    [`${P}kurs 100 usd idr`, 'kurs mata uang'],
+    [`${P}cekgempa`, 'gempa terkini'],
+    [`${P}fakta`, 'fakta acak'],
+    [`${P}remini`, 'HD-in foto buram'],
+    [`${P}removebg`, 'hapus background'],
+    [`${P}rndmanime`, 'gambar anime acak'],
+    [`${P}ttstalk <user>`, 'info akun TikTok'],
+  ]],
+  ['🌸 AI', [
+    [`${P}chatai on/off`, 'AI jawab chat di sini'],
+    [`${P}toanime`, 'foto jadi anime'],
+    [`${P}tokartun`, 'foto jadi kartun'],
+    [`${P}to3d`, 'foto jadi 3D'],
+    [`${P}tosketsa`, 'foto jadi sketsa'],
+  ]],
+  ['🎮 GAME', [
+    [`${P}uno help`, 'UNO bareng grup'],
+    [`${P}kuis <tema>`, 'kuis horror/anime/bola'],
+    [`${P}sambung kata`, 'sambung kata'],
+  ]],
+  ['⛩️ GRUP (admin)', [
+    [`${P}kick · ${P}add`, 'keluarkan / tambah'],
+    [`${P}promote · ${P}demote`, 'jadi / cabut admin'],
+    [`${P}hidetag <teks>`, 'tag semua diam-diam'],
+    [`${P}antilink on/off`, 'blok link'],
+    [`${P}antikudeta on/off`, 'cegah ambil alih admin'],
+    [`${P}welcome on/off`, 'sambutan member baru'],
+    [`${P}swgc`, 'foto/video ke Status Grup'],
+    [`${P}groupopen · ${P}groupclose`, 'buka / tutup grup'],
+  ]],
 ];
 
-const FOOT = `\n\n_↩ ketik *${PREFIX}menu* untuk kembali_`;
-
-function mainMenu(pushName) {
+function menuText(pushName) {
   const { jam, tanggal } = wib();
-  return `╭───〔 🤖 *${BOT_NAME}* 〕
-│
-│  Halo, *${pushName}* 👋
-│
-│  🕐 ${jam} WIB
-│  📅 ${tanggal}
-│  🔰 Prefix  ${PREFIX}
-│  🟢 Status  Online
-╰──────────────
+  const blocks = SECTIONS.map(([title, items]) =>
+    `┏━━━ ${title}\n${items.map(([c, d]) => `┃ ✿ *${c}*\n┃    ${d}`).join('\n')}\n┗━━━━━━━━━━━━━━`);
+  return `⛩️ ═════════════ ⛩️
+      🌸 *${BOT_NAME}* 🌸
+⛩️ ═════════════ ⛩️
 
-📖 *Cara pakai*
-1. Pilih kategori lewat polling di bawah
-2. atau balas pesan ini dengan angka *1-${CATS.length}*
-3. atau ketik langsung, mis. *${PREFIX}menusticker*
+『 ✿ 』 Halo, *${pushName}*
+『 ✿ 』 ${jam} WIB · ${tanggal}
+『 ✿ 』 Prefix: *${P}*
 
-${CATS.map((c, i) => `${i + 1}. ${c.label}`).join('\n')}`;
-}
+_Tinggal ketik perintahnya. Contoh:_ *${P}brat halo*
 
-function stickerMenu() {
-  return `╭──〔 🎨 *STICKER* 〕
-│ ${PREFIX}s · ${PREFIX}sticker
-│   gambar/video → stiker
-│ ${PREFIX}toimg
-│   stiker → gambar
-│ ${PREFIX}brat <teks>
-│ ${PREFIX}bratvid <teks>
-│ ${PREFIX}bratvid2 <teks>
-│   stiker Brat (diam / animasi)
-│ ${PREFIX}smeme atas|bawah
-│   meme di atas foto
-│ ${PREFIX}saudio
-│   video ≤10 dtk → stiker bersuara
-│ ${PREFIX}stickertiktok <link>
-│   stiker dari komentar TikTok
-╰──────────────
+${blocks.join('\n\n')}
 
-╭──〔 🖼️ *GAMBAR & MEME* 〕
-│ ${PREFIX}iqc <teks>
-│   tangkapan chat iPhone
-│ ${PREFIX}meledak
-│   foto + latar mobil meledak
-│ ${PREFIX}quote <teks | warna>
-│ ${PREFIX}qcwa <teks>
-│ ${PREFIX}jarvismeme <teks>
-│ ${PREFIX}nokia teks|pengirim|judul
-╰──────────────${FOOT}`;
-}
-
-function downloadMenu() {
-  return `╭──〔 📥 *DOWNLOADER* 〕
-│ ${PREFIX}aio <link>
-│   otomatis kenali link apa pun
-│
-│ ${PREFIX}tiktok · ${PREFIX}tt <link>
-│ ${PREFIX}ig <link>
-│ ${PREFIX}fb <link>
-│ ${PREFIX}yt · ${PREFIX}ytmp4 <link>
-│ ${PREFIX}ytmp3 <link>
-│ ${PREFIX}play <judul lagu>
-│ ${PREFIX}pinterest <link>
-│ ${PREFIX}twitter · ${PREFIX}x <link>
-╰──────────────
-_Pakai link yang publik ya_${FOOT}`;
-}
-
-function toolsMenu() {
-  return `╭──〔 🛠️ *TOOLS* 〕
-│ ${PREFIX}translate <kode> <teks>
-│ ${PREFIX}tts <teks>
-│ ${PREFIX}ss <url>
-│ ${PREFIX}shortlink <url>
-│ ${PREFIX}cuaca <kota>
-│ ${PREFIX}qrcode <teks/link>
-│ ${PREFIX}kurs 100 usd idr
-│ ${PREFIX}cekgempa
-│ ${PREFIX}fakta
-╰──────────────
-
-╭──〔 ✨ *FOTO* 〕
-│ ${PREFIX}wink · ${PREFIX}remini
-│   HD-in foto buram
-│ ${PREFIX}removebg
-│   hapus background
-╰──────────────
-
-╭──〔 🎲 *HIBURAN* 〕
-│ ${PREFIX}ttstalk <username>
-│ ${PREFIX}rndmanime
-│ ${PREFIX}rndmmeme
-╰──────────────${FOOT}`;
-}
-
-function aiMenu() {
-  return `╭──〔 🤖 *AI* 〕
-│ ${PREFIX}chatai on / off
-│   AI jawab semua chat di sini
-╰──────────────
-
-╭──〔 🎨 *FOTO JADI…* 〕
-│ ${PREFIX}toanime
-│ ${PREFIX}tokartun
-│ ${PREFIX}to3d
-│ ${PREFIX}tosketsa
-│ ${PREFIX}tohitamputih
-│ ${PREFIX}foto jadi <gaya>
-╰──────────────
-_kirim / reply foto_${FOOT}`;
-}
-
-function gameMenu() {
-  return `╭──〔 🎮 *GAME* 〕
-│ 🃏 ${PREFIX}uno join / start / help
-│
-│ 🧠 ${PREFIX}kuis horror · anime · bola
-│    ${PREFIX}kuis top · ${PREFIX}kuis stop
-│
-│ 🔤 ${PREFIX}sambung kata
-│    ${PREFIX}sambung help · stop
-╰──────────────${FOOT}`;
-}
-
-function groupMenu() {
-  return `╭──〔 👥 *GRUP* 〕
-│ _khusus admin grup_
-│ ${PREFIX}kick · ${PREFIX}add · ${PREFIX}promote · ${PREFIX}demote
-│ ${PREFIX}hidetag <teks>
-│ ${PREFIX}antilink on/off
-│ ${PREFIX}antitagsw on/off
-│ ${PREFIX}antikudeta on/off
-│ ${PREFIX}welcome · ${PREFIX}goodbye on/off
-│ ${PREFIX}setwelcome · ${PREFIX}setdeskripsi
-│ ${PREFIX}swgc
-│   foto/video → Status Grup
-│ ${PREFIX}groupopen · ${PREFIX}groupclose
-╰──────────────${FOOT}`;
-}
-
-const BODY = { sticker: stickerMenu, download: downloadMenu, tools: toolsMenu, ai: aiMenu, game: gameMenu, group: groupMenu };
-
-// ---- menu interaktif: polling (tap untuk pilih) + balas angka ----
-const menuMsgs = new Map(); // id pesan menu -> true
-const seenVotes = new Set();
-const remember = (id) => { if (!id) return; menuMsgs.set(id, true); if (menuMsgs.size > 200) menuMsgs.delete(menuMsgs.keys().next().value); };
-
-async function sendCategory(sock, jid, idx, quoted) {
-  const cat = CATS[idx];
-  if (!cat) return false;
-  await sock.sendMessage(jid, { text: BODY[cat.key]() }, quoted ? { quoted } : {});
-  return true;
+🍃 _Ketik ${P}menu kapan saja untuk melihat daftar ini lagi_`;
 }
 
 async function sendMainMenu(sock, msg, jid, pushName) {
-  const sent = await sock.sendMessage(jid, { text: mainMenu(pushName) }, { quoted: msg });
-  remember(sent?.key?.id);
+  const text = menuText(pushName);
   try {
-    const poll = await sock.sendMessage(jid, { poll: { name: '👇 Pilih menu', values: CATS.map((c) => c.label), selectableCount: 1 } });
-    remember(poll?.key?.id);
+    await sock.sendMessage(jid, { image: fs.readFileSync(BANNER), caption: `🌸 *${BOT_NAME}*` }, { quoted: msg });
+    await sock.sendMessage(jid, { text });
   } catch (e) {
-    console.error('[menu] polling gagal dikirim:', e.message);
+    console.error('[menu] banner gagal, kirim teks saja:', e.message);
+    await sock.sendMessage(jid, { text }, { quoted: msg });
   }
 }
 
-// balasan angka pada pesan menu
-async function handleReply(sock, msg, jid, text) {
-  const ctx = msg.message?.extendedTextMessage?.contextInfo;
-  if (!ctx?.stanzaId || !menuMsgs.has(ctx.stanzaId)) return false;
-  const n = parseInt(String(text).trim(), 10);
-  if (!(n >= 1 && n <= CATS.length)) return false;
-  return sendCategory(sock, jid, n - 1, msg);
-}
+// kompatibilitas: perintah lama (.menusticker dll) menampilkan menu yang sama
+const mainMenu = menuText;
+const allMenu = () => menuText('Kamu');
 
-// suara baru pada polling menu (dipanggil dari messages.update)
-async function handlePollVotes(sock, key, pollMsg, pollUpdates, getAggregate) {
-  const votes = getAggregate({ message: pollMsg, pollUpdates });
-  for (const v of votes) {
-    for (const voter of v.voters || []) {
-      const k = `${key.id}|${voter}|${v.name}`;
-      if (seenVotes.has(k)) continue;
-      seenVotes.add(k);
-      if (seenVotes.size > 2000) seenVotes.delete(seenVotes.values().next().value);
-      const idx = CATS.findIndex((c) => c.label === v.name);
-      if (idx >= 0) await sendCategory(sock, key.remoteJid, idx);
-    }
-  }
-}
-
-module.exports = { mainMenu, stickerMenu, downloadMenu, toolsMenu, aiMenu, gameMenu, groupMenu, sendMainMenu, handleReply, handlePollVotes, remember };
-                                            
+module.exports = {
+  mainMenu, sendMainMenu,
+  stickerMenu: allMenu, downloadMenu: allMenu, toolsMenu: allMenu, aiMenu: allMenu, gameMenu: allMenu, groupMenu: allMenu,
+  handleReply: async () => false,
+  handlePollVotes: async () => {},
+  remember: () => {},
+};

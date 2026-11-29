@@ -16,6 +16,7 @@ const app = express();
 app.set('trust proxy', 1);
 app.use(cors({ origin: process.env.FRONTEND_URL || '*' }));
 app.use(express.json());
+require('./lib/community')(app, express); // chat komunitas di web
 
 const server = http.createServer(app);
 const io = new Server(server, {
@@ -221,3 +222,4 @@ server.listen(PORT, () => {
     }, 3000 * (i + 1));
   });
 });
+      

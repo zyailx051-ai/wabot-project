@@ -6,6 +6,7 @@ const meme = require('../commands/meme');
 const nexa = require('../commands/nexa');
 const enhance = require('../commands/enhance');
 const extras = require('../commands/extras');
+const extra2 = require('../commands/extra2');
 const antitagsw = require('../commands/antitagsw');
 const downloader = require('../commands/downloader');
 const tools = require('../commands/tools');
@@ -131,6 +132,12 @@ async function handleMessage(sock, msg, io) {
     kurs: () => tools.cmdKurs(sock, msg, jid, argText),
     fakta: () => tools.cmdFakta(sock, msg, jid),
     chatai: () => ai.cmdChatAi(sock, msg, jid, senderJid, argText),
+    ai: () => ai.cmdAsk(sock, msg, jid, senderJid, argText),
+    lahelu: () => extra2.cmdLahelu(sock, msg, jid, argText),
+    lirik: () => extra2.cmdLirik(sock, msg, jid, argText),
+    lyrics: () => extra2.cmdLirik(sock, msg, jid, argText),
+    amsend: () => extra2.cmdAmSend(sock, msg, jid, senderJid, argText),
+    amverif: () => extra2.cmdAmVerif(sock, msg, jid, senderJid, argText),
     wink: () => aiimage.cmdWinkApi(sock, msg, jid, argText, enhance, false),
     remini: () => aiimage.cmdWinkApi(sock, msg, jid, argText, enhance, true),
     toanime: () => aiimage.cmdToAnime(sock, msg, jid),
@@ -187,4 +194,4 @@ async function handleMessage(sock, msg, io) {
 
 module.exports = { handleMessage };
 
-                        
+    

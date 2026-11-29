@@ -59,13 +59,20 @@ const SECTIONS = [
     [`${P}removebg`, 'hapus background'],
     [`${P}rndmanime`, 'gambar anime acak'],
     [`${P}ttstalk <user>`, 'info akun TikTok'],
+    [`${P}lahelu <kata>`, 'cari meme di Lahelu'],
+    [`${P}lirik <judul/lirik>`, 'cari lirik lagu'],
   ]],
   ['🌸 AI', [
-    [`${P}chatai on/off`, 'AI jawab chat di sini'],
+    [`${P}ai <pertanyaan>`, 'tanya AI langsung'],
+    [`${P}chatai on/off`, 'AI jawab semua chat di sini'],
     [`${P}toanime`, 'foto jadi anime'],
     [`${P}tokartun`, 'foto jadi kartun'],
     [`${P}to3d`, 'foto jadi 3D'],
     [`${P}tosketsa`, 'foto jadi sketsa'],
+  ]],
+  ['💎 AM PREMIUM', [
+    [`${P}amsend <email>`, 'kirim permintaan aktivasi'],
+    [`${P}amverif <link/kode>`, 'verifikasi dari email'],
   ]],
   ['🎮 GAME', [
     [`${P}uno help`, 'UNO bareng grup'],
@@ -125,3 +132,4 @@ module.exports = {
   handlePollVotes: async () => {},
   remember: () => {},
 };
+  

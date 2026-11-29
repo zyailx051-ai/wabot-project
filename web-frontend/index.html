@@ -21,7 +21,7 @@ button,input{font:inherit;color:inherit}
 .top{display:flex;justify-content:space-between;align-items:center;padding:18px 0}
 .logo{font-family:"Bricolage Grotesque";font-weight:800;font-size:20px;letter-spacing:-.02em}
 .logo i{color:var(--ac);font-style:normal}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:999px;padding:14px 26px;font-weight:700;cursor:pointer;background:var(--ac);color:var(--acd);transition:transform .15s,opacity .15s}
+.btn{text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:999px;padding:14px 26px;font-weight:700;cursor:pointer;background:var(--ac);color:var(--acd);transition:transform .15s,opacity .15s}
 .btn:active{transform:scale(.97)}
 .btn:disabled{opacity:.5;cursor:not-allowed}
 .btn.ghost{background:transparent;border:1px solid var(--line);color:var(--tx)}
@@ -81,13 +81,71 @@ details p{color:var(--mu);margin:10px 0 0}
 h3{font-size:18px;margin:22px 0 12px}
 footer{padding:36px 0 44px;color:var(--mu);font-size:14px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+/* iklan saluran */
+.ov{position:fixed;inset:0;background:rgba(3,8,6,.72);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:20px;z-index:50}
+.ov.hidden{display:none}
+.ad{width:min(420px,100%);background:linear-gradient(160deg,#142a21,#0e1914);border:1px solid #2c4a3b;border-radius:24px;padding:26px 24px;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,.5)}
+.ad .ic{font-size:42px;line-height:1}
+.ad h2{font-size:26px;margin:12px 0 8px}
+.ad p{color:var(--mu);margin:0 0 20px}
+.ad .btn{width:100%;margin-top:10px}
+.ad .skip{background:none;border:0;color:var(--mu);margin-top:6px;padding:10px;cursor:pointer;width:100%;font-size:15px}
+.nav{display:flex;gap:8px;align-items:center}
+/* komunitas */
+#chat{display:flex;flex-direction:column;height:100dvh;padding-bottom:0}
+#chat .top{padding:12px 0}
+.chip{display:flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:4px 12px 4px 4px;cursor:pointer;max-width:48vw}
+.chip span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px}
+.av{width:34px;height:34px;border-radius:50%;flex:none;display:grid;place-items:center;font-weight:700;color:#06241a;background-size:cover;background-position:center;overflow:hidden}
+.info{display:flex;justify-content:space-between;align-items:center;color:var(--mu);font-size:13px;padding:2px 0 8px}
+.info i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--ac);margin-right:6px}
+.tabs{display:flex;gap:6px;margin-bottom:8px}
+.tabs button{border:1px solid var(--line);background:none;border-radius:999px;padding:6px 14px;color:var(--mu);cursor:pointer;font-size:14px}
+.tabs button[aria-pressed=true]{background:var(--ac);color:var(--acd);border-color:var(--ac);font-weight:700}
+#msgs{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:12px;padding:8px 2px 12px;border-top:1px solid var(--line)}
+#msgs.onlybug .m:not(.bug){display:none}
+.m{display:flex;gap:10px;align-items:flex-end;max-width:92%}
+.m.me{align-self:flex-end;flex-direction:row-reverse}
+.bub{background:var(--panel);border:1px solid var(--line);border-radius:16px 16px 16px 4px;padding:8px 12px;min-width:0}
+.m.me .bub{background:#17382b;border-color:#25523f;border-radius:16px 16px 4px 16px}
+.m.bug .bub{border-color:#7a5a1d}
+.nm{font-size:13px;font-weight:700;cursor:pointer;display:flex;gap:8px;align-items:center}
+.tag{font-size:11px;background:#3a2c0b;color:var(--warn);border-radius:6px;padding:1px 6px;font-weight:700}
+.tx{white-space:pre-wrap;word-break:break-word;margin-top:2px}
+.bub img,.bub video{display:block;max-width:100%;max-height:300px;border-radius:10px;margin-top:6px;background:#000}
+.tm{font-size:11px;color:var(--mu);text-align:right;margin-top:2px}
+.comp{display:flex;gap:8px;align-items:center;padding:10px 0 calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--bg)}
+.comp input[type=text]{flex:1;min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:12px 16px;font-size:16px;outline:0}
+.comp input[type=text]:focus{border-color:var(--ac)}
+.ib{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--panel);cursor:pointer;font-size:18px;flex:none}
+.ib[aria-pressed=true]{background:#3a2c0b;border-color:var(--warn)}
+.att{display:none;align-items:center;gap:8px;font-size:13px;color:var(--mu);padding:6px 4px}
+.att.on{display:flex}
+.att button{background:none;border:0;color:var(--bad);cursor:pointer;font-size:15px}
+/* profil */
+.sheet{width:min(420px,100%);max-height:92dvh;overflow:auto;background:#0a0a0c;border:1px solid #3a2f1a;border-radius:24px;box-shadow:0 24px 60px rgba(0,0,0,.6)}
+.ban{height:150px;background:#000 center/cover no-repeat;border-radius:24px 24px 0 0;position:relative}
+.ban .x{position:absolute;top:10px;right:10px;width:34px;height:34px;border-radius:50%;border:0;background:rgba(0,0,0,.55);color:#fff;font-size:18px;cursor:pointer}
+.pav{width:96px;height:96px;border-radius:50%;margin:-48px auto 0;border:4px solid #0a0a0c;position:relative;font-size:38px;background-size:cover;background-position:center;display:grid;place-items:center;font-weight:700;color:#06241a}
+.pav label{position:absolute;right:-4px;bottom:-4px;width:34px;height:34px;border-radius:50%;background:var(--ac);color:var(--acd);display:grid;place-items:center;cursor:pointer;font-size:16px;border:3px solid #0a0a0c}
+.pb{padding:14px 22px 24px}
+.pb label.l{display:block;font-size:13px;color:#b7a77f;margin:14px 0 6px}
+.pb input[type=text]{width:100%;background:#131316;border:1px solid #3a2f1a;border-radius:12px;padding:12px 14px;font-size:16px;outline:0}
+.pb input[type=text]:focus{border-color:#d4aa5c}
+.sw{display:flex;gap:10px;flex-wrap:wrap}
+.sw button{width:30px;height:30px;border-radius:50%;border:3px solid transparent;cursor:pointer}
+.sw button[aria-pressed=true]{border-color:#fff}
+.pb .btn{width:100%;margin-top:18px;background:linear-gradient(90deg,#d4aa5c,#b88a3c);color:#1a1204}
+.pb .rd{text-align:center;color:#b7a77f;margin-top:8px}
+.pb .nt{color:var(--mu);font-size:12px;text-align:center;margin-top:12px}
 </style>
 </head>
 <body>
 
 <!-- ============ BERANDA ============ -->
 <main id="home" class="wrap">
-  <div class="top"><div class="logo">wa<i>bot</i></div></div>
+  <div class="top"><div class="logo">wa<i>bot</i></div><button class="btn ghost sm" id="goChat">💬 Komunitas</button></div>
 
   <section class="hero">
     <h1>WaBot</h1>
@@ -199,6 +257,48 @@ footer{padding:36px 0 44px;color:var(--mu);font-size:14px}
   <footer>Sesi ini terikat ke browser kamu. Buka halaman dari browser yang sama untuk mengelola bot.</footer>
 </main>
 
+
+<!-- ============ KOMUNITAS ============ -->
+<main id="chat" class="wrap hidden">
+  <div class="top"><button class="back" id="chatBack">← Beranda</button><div class="chip" id="meChip" title="Profilku"><div class="av" id="meAv"></div><span id="meNm">Profil</span></div></div>
+  <div class="info"><span><i></i><b id="onl">1</b> online · grup chat terbuka</span><span>Lapor bug di sini 👇</span></div>
+  <div class="tabs"><button id="tAll" aria-pressed="true">Semua</button><button id="tBug" aria-pressed="false">🐞 Bug</button></div>
+  <div id="msgs" aria-live="polite"></div>
+  <div class="att" id="att"><span id="attNm"></span><button id="attX" aria-label="Hapus lampiran">✕</button></div>
+  <div class="comp">
+    <button class="ib" id="bugBtn" aria-pressed="false" title="Tandai sebagai laporan bug">🐞</button>
+    <label class="ib" style="display:grid;place-items:center;cursor:pointer" title="Kirim foto / video">📎<input id="file" type="file" accept="image/*,video/mp4,video/webm" hidden></label>
+    <input type="text" id="txt" placeholder="Tulis pesan…" maxlength="1000" autocomplete="off">
+    <button class="btn sm" id="sendBtn">Kirim</button>
+  </div>
+</main>
+
+<!-- profil -->
+<div class="ov hidden" id="prof"><div class="sheet">
+  <div class="ban" id="ban"><button class="x" id="profX" aria-label="Tutup">✕</button></div>
+  <div class="pav" id="pav"><span id="pavI"></span><label id="pavL" title="Ganti foto">📷<input id="avFile" type="file" accept="image/*" hidden></label></div>
+  <div class="pb">
+    <div id="pEdit">
+      <label class="l" for="pName">Nama</label><input type="text" id="pName" maxlength="24">
+      <label class="l" for="pBio">Bio</label><input type="text" id="pBio" maxlength="80" placeholder="Ceritakan sedikit tentangmu">
+      <label class="l">Warna avatar</label><div class="sw" id="sw"></div>
+      <p class="err hidden" id="pErr"></p>
+      <button class="btn" id="pSave">Simpan profil</button>
+      <p class="nt">Semua pesan lewat grup chat. Tidak ada chat pribadi.</p>
+    </div>
+    <div id="pView" class="hidden"><h3 id="vName" style="text-align:center;margin:14px 0 4px"></h3><p class="rd" id="vBio"></p><p class="nt" id="vJoin"></p></div>
+  </div>
+</div></div>
+
+<!-- iklan saluran -->
+<div class="ov hidden" id="ad"><div class="ad" role="dialog" aria-label="Ikuti saluran WABOT">
+  <div class="ic">📢</div>
+  <h2>Ikuti saluran WABOT</h2>
+  <p>Biar tahu fitur baru apa yang bakal hadir berikutnya, kabar update, dan info bot lebih dulu.</p>
+  <a class="btn" id="adGo" href="#" target="_blank" rel="noopener">Ikuti saluran</a>
+  <button class="skip" id="adSkip">Lewati</button>
+</div></div>
+<script src="config.js"></script>
 <script>
 const API = "https://wabot-project-production.up.railway.app";
 const $ = (id) => document.getElementById(id);
@@ -235,7 +335,7 @@ function render(s, d = {}) {
 
 let seen = 0;
 function onEv(d) { if (!d) return; if (d.id) { if (d.id <= seen) return; seen = d.id; } if (d.hasSession) hasSession = true; render(d.status, d); }
-const socket = io(API, { query: { sid } }); // websocket + cadangan polling
+const socket = typeof io === "function" ? io(API, { query: { sid } }) : { on() {} }; // tetap jalan walau socket.io gagal dimuat; status diambil lewat polling HTTP
 socket.on("connect", () => { if (state === "idle") pill("idle", "Belum tersambung"); });
 socket.on("connect_error", () => {});
 socket.on("status", onEv);
@@ -289,7 +389,175 @@ setInterval(async () => {
 
 fetch(API + "/api/stats").then((r) => r.json()).then((s) => countTo(s.totalLinked)).catch(() => {});
 fetch(API + "/api/s/status?sid=" + encodeURIComponent(sid)).then((r) => r.json()).then((s) => { if (s.hasSession) { hasSession = true; $("startBtn").textContent = "Buka panel bot"; } if (s.connected) render("connected", { user: s.user }); else render("idle"); }).catch(() => {});
+
+// ===================== IKLAN SALURAN =====================
+const CHANNEL_URL = ((window.WABOT_CONFIG || {}).channelUrl || "").trim(); // diatur di config.js
+(function () {
+  let seenAd = false; try { seenAd = sessionStorage.getItem("wabot_ad") === "1"; } catch (e) {}
+  $("adGo").href = CHANNEL_URL;
+  const close = () => { $("ad").classList.add("hidden"); try { sessionStorage.setItem("wabot_ad", "1"); } catch (e) {} };
+  $("adGo").onclick = () => setTimeout(close, 300);
+  $("adSkip").onclick = close;
+  $("ad").onclick = (e) => { if (e.target === $("ad")) close(); };
+  const ready = /^https:\/\/(whatsapp\.com|chat\.whatsapp\.com)\//.test(CHANNEL_URL) && !/GANTI_DENGAN/.test(CHANNEL_URL);
+  if (!seenAd && ready) setTimeout(() => $("ad").classList.remove("hidden"), 700);
+})();
+
+// ===================== KOMUNITAS =====================
+const BANNER = "profile_banner.jpg"; // file gambar di folder yang sama dengan index.html
+let pid; try { pid = localStorage.getItem("wabot_pid"); } catch (e) {}
+if (!pid) { pid = (crypto.randomUUID ? crypto.randomUUID() : Date.now() + "-" + Math.random().toString(16).slice(2) + "xxxxxxxxxxxxxxxx").replace(/[^a-zA-Z0-9-]/g, ""); try { localStorage.setItem("wabot_pid", pid); } catch (e) {} }
+
+let me = null, lastId = 0, cPollTimer = null, bugMode = false, cPending = null, cSending = false;
+const msgs = $("msgs"), seenIds = new Set();
+const COLORS = ["#3ddc97", "#f2b84b", "#ef6a6a", "#6aa8ef", "#c58bf0", "#ef8bc1", "#8be3ef"];
+const mediaUrl = (f) => API + "/media/" + f;
+
+function paintAv(el, p, big) {
+  el.style.background = "";
+  if (p.avatar) { el.style.backgroundImage = `url(${mediaUrl(p.avatar)})`; el.textContent = ""; }
+  else { el.style.backgroundImage = "none"; el.style.backgroundColor = p.color || "#3ddc97"; el.textContent = (p.name || "?").trim().charAt(0).toUpperCase(); }
+}
+function cShowMe() {
+  if (!me) return;
+  paintAv($("meAv"), me); $("meNm").textContent = me.name;
+}
+async function capi(path, opt) {
+  const r = await fetch(API + path, opt);
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || "Gagal (" + r.status + ")");
+  return j;
+}
+const cpost = (path, body) => capi(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ pid, ...body }) });
+
+function addMsg(m) {
+  if (seenIds.has(m.id)) return;
+  seenIds.add(m.id); lastId = Math.max(lastId, m.id);
+  const mine = me && m.uid === me.uid;
+  const row = document.createElement("div"); row.className = "m" + (mine ? " me" : "") + (m.bug ? " bug" : ""); row.dataset.id = m.id;
+  const av = document.createElement("div"); av.className = "av"; paintAv(av, m); av.style.cursor = "pointer"; av.onclick = () => openProfile(m.uid);
+  const bub = document.createElement("div"); bub.className = "bub";
+  const nm = document.createElement("div"); nm.className = "nm"; nm.style.color = m.color || "#3ddc97";
+  const n = document.createElement("span"); n.textContent = m.name; nm.appendChild(n); nm.onclick = () => openProfile(m.uid);
+  if (m.bug) { const t = document.createElement("span"); t.className = "tag"; t.textContent = "BUG"; nm.appendChild(t); }
+  bub.appendChild(nm);
+  if (m.text) { const t = document.createElement("div"); t.className = "tx"; t.textContent = m.text; bub.appendChild(t); }
+  if (m.media) {
+    const el = document.createElement(m.media.type === "video" ? "video" : "img");
+    el.src = mediaUrl(m.media.file); if (m.media.type === "video") { el.controls = true; el.preload = "metadata"; el.playsInline = true; } else { el.loading = "lazy"; el.alt = "Foto dari " + m.name; el.onclick = () => window.open(el.src, "_blank", "noopener"); }
+    bub.appendChild(el);
+  }
+  const tm = document.createElement("div"); tm.className = "tm"; tm.textContent = new Date(m.ts).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }); bub.appendChild(tm);
+  row.append(av, bub); msgs.appendChild(row);
+}
+async function cpoll(first) {
+  try {
+    const j = await capi("/api/chat/poll?after=" + lastId + "&pid=" + encodeURIComponent(pid));
+    const nearBottom = msgs.scrollHeight - msgs.scrollTop - msgs.clientHeight < 120;
+    if (j.me) { me = j.me; cShowMe(); }
+    j.messages.forEach(addMsg);
+    (j.deleted || []).forEach((id) => { const el = msgs.querySelector(`[data-id="${id}"]`); if (el) el.remove(); });
+    $("onl").textContent = Math.max(1, j.online || 1);
+    if (first || nearBottom) msgs.scrollTop = msgs.scrollHeight;
+  } catch (e) { $("onl").textContent = "?"; }
+}
+function cStartPoll() { cStopPoll(); cpoll(true); cPollTimer = setInterval(() => { if (!document.hidden) cpoll(false); }, 3000); }
+function cStopPoll() { clearInterval(cPollTimer); cPollTimer = null; }
+
+function openChat() {
+  $("home").classList.add("hidden"); $("connect").classList.add("hidden"); $("chat").classList.remove("hidden");
+  cStartPoll();
+  let seen = false; try { seen = localStorage.getItem("wabot_prof_seen") === "1"; } catch (e) {}
+  if (!seen) setTimeout(() => { openProfile(null); try { localStorage.setItem("wabot_prof_seen", "1"); } catch (e) {} }, 900);
+}
+$("goChat").onclick = openChat;
+$("chatBack").onclick = () => { cStopPoll(); $("chat").classList.add("hidden"); $("home").classList.remove("hidden"); scrollTo(0, 0); };
+$("tAll").onclick = () => { $("tAll").setAttribute("aria-pressed", "true"); $("tBug").setAttribute("aria-pressed", "false"); msgs.classList.remove("onlybug"); };
+$("tBug").onclick = () => { $("tBug").setAttribute("aria-pressed", "true"); $("tAll").setAttribute("aria-pressed", "false"); msgs.classList.add("onlybug"); };
+$("bugBtn").onclick = () => { bugMode = !bugMode; $("bugBtn").setAttribute("aria-pressed", bugMode); $("txt").placeholder = bugMode ? "Jelaskan bug yang kamu temukan…" : "Tulis pesan…"; };
+
+// ---- kirim pesan + lampiran ----
+async function cShrink(file, max, square) {
+  const bmp = await createImageBitmap(file);
+  const k = square ? 1 : Math.min(1, max / Math.max(bmp.width, bmp.height));
+  const c = document.createElement("canvas");
+  if (square) { c.width = c.height = max; const s = Math.min(bmp.width, bmp.height); c.getContext("2d").drawImage(bmp, (bmp.width - s) / 2, (bmp.height - s) / 2, s, s, 0, 0, max, max); }
+  else { c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k); c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height); }
+  return await new Promise((r) => c.toBlob(r, "image/jpeg", 0.82));
+}
+async function cUpload(blob, kind) {
+  const r = await fetch(API + "/api/chat/upload", { method: "POST", headers: { "x-pid": pid, "x-kind": kind, "Content-Type": blob.type || "application/octet-stream" }, body: blob });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || (r.status === 413 ? "File terlalu besar." : "Unggah gagal (" + r.status + ")"));
+  return j;
+}
+$("file").onchange = async (e) => {
+  const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+  if (f.type.startsWith("video/") && f.size > 12 * 1024 * 1024) return alert("Video maksimal 12 MB.");
+  if (f.type.startsWith("image/") && f.type !== "image/gif") { try { cPending = await cShrink(f, 1280, false); } catch (er) { cPending = f; } } else cPending = f;
+  if (cPending.size > 12 * 1024 * 1024) { cPending = null; return alert("File terlalu besar."); }
+  $("attNm").textContent = "📎 " + (f.name || "lampiran").slice(0, 28) + " · " + (cPending.size / 1024 / 1024).toFixed(1) + " MB"; $("att").classList.add("on");
+};
+$("attX").onclick = () => { cPending = null; $("att").classList.remove("on"); };
+async function csend() {
+  if (cSending) return;
+  const text = $("txt").value.trim();
+  if (!text && !cPending) return;
+  cSending = true; $("sendBtn").disabled = true;
+  try {
+    let media = null;
+    if (cPending) { $("sendBtn").textContent = "Unggah…"; media = await cUpload(cPending, "media"); }
+    await cpost("/api/chat/send", { text, bug: bugMode, media: media ? { url: media.url } : null });
+    $("txt").value = ""; cPending = null; $("att").classList.remove("on");
+    if (bugMode) $("bugBtn").click();
+    await cpoll(false); msgs.scrollTop = msgs.scrollHeight;
+  } catch (e) { alert(e.message); }
+  cSending = false; $("sendBtn").disabled = false; $("sendBtn").textContent = "Kirim";
+}
+$("sendBtn").onclick = csend;
+$("txt").onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); csend(); } };
+
+// ---- profil ----
+let draftAvatar, draftColor;
+$("ban").style.backgroundImage = `url(${BANNER})`;
+function buildSwatches() { $("sw").innerHTML = ""; COLORS.forEach((c) => { const b = document.createElement("button"); b.style.background = c; b.setAttribute("aria-label", "Warna " + c); b.setAttribute("aria-pressed", c === draftColor); b.onclick = () => { draftColor = c; buildSwatches(); paintPav(); }; $("sw").appendChild(b); }); }
+function paintPav() { const p = { name: $("pName").value || (me && me.name) || "?", color: draftColor, avatar: draftAvatar }; const el = $("pav"); el.style.backgroundImage = p.avatar ? `url(${mediaUrl(p.avatar)})` : "none"; el.style.backgroundColor = p.color || "#3ddc97"; $("pavI").textContent = p.avatar ? "" : p.name.trim().charAt(0).toUpperCase(); }
+async function openProfile(uid) {
+  $("pErr").classList.add("hidden");
+  if (!uid || (me && uid === me.uid)) {
+    if (!me) await cpoll(false); if (!me) return;
+    draftAvatar = me.avatar; draftColor = me.color;
+    $("pName").value = me.name; $("pBio").value = me.bio || "";
+    $("pEdit").classList.remove("hidden"); $("pView").classList.add("hidden"); $("pavL").style.display = "";
+    buildSwatches(); paintPav();
+  } else {
+    try {
+      const { profile: p } = await capi("/api/chat/profile?uid=" + encodeURIComponent(uid));
+      draftAvatar = p.avatar; draftColor = p.color; $("pName").value = p.name; paintPav();
+      $("vName").textContent = p.name; $("vBio").textContent = p.bio || "Belum ada bio."; $("vJoin").textContent = "Bergabung " + new Date(p.joined).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" });
+      $("pEdit").classList.add("hidden"); $("pView").classList.remove("hidden"); $("pavL").style.display = "none";
+    } catch (e) { return alert(e.message); }
+  }
+  $("prof").classList.remove("hidden");
+}
+$("meChip").onclick = () => openProfile(null);
+$("profX").onclick = () => $("prof").classList.add("hidden");
+$("prof").onclick = (e) => { if (e.target === $("prof")) $("prof").classList.add("hidden"); };
+$("pName").oninput = paintPav;
+$("avFile").onchange = async (e) => {
+  const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+  try { const blob = await cShrink(f, 256, true); const r = await cUpload(blob, "avatar"); draftAvatar = r.url.split("/media/")[1]; paintPav(); }
+  catch (er) { $("pErr").textContent = er.message; $("pErr").classList.remove("hidden"); }
+};
+$("pSave").onclick = async () => {
+  $("pSave").disabled = true; $("pErr").classList.add("hidden");
+  try {
+    const j = await cpost("/api/chat/profile", { name: $("pName").value, bio: $("pBio").value, avatar: draftAvatar ? "/media/" + draftAvatar : "", color: draftColor });
+    me = j.profile; cShowMe(); $("prof").classList.add("hidden");
+  } catch (e) { $("pErr").textContent = e.message; $("pErr").classList.remove("hidden"); }
+  $("pSave").disabled = false;
+};
 </script>
 </body>
-  </html>
-      
+    </html>
+  

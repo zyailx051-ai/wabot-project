@@ -132,30 +132,30 @@ async function anyToSticker(buffer) {
   return out;
 }
 
-// .saudio — video (maks 10 detik) dikirim SEKALIGUS dengan suaranya dalam satu media persegi
-// (bukan stiker lalu voice note terpisah).
-// SAUDIO_MODE=old mengembalikan cara lama (stiker + voice note terpisah).
+// .saudio — video jadi STIKER BERSUARA asli WhatsApp (satu stiker, audionya menyatu; ketuk ikon speaker untuk bunyi).
+// Video yang lebih panjang dipotong ke SAUDIO_SECONDS detik pertama (default 6).
 async function cmdSaudio(sock, msg, jid) {
   const media = await downloadQuotedOrDirectMedia(msg);
   if (!media || media.type !== 'videoMessage') {
-    return sock.sendMessage(jid, { text: '🔊 *.saudio* — video jadi stiker bersuara\n\nKirim *video* dengan caption *.saudio*, atau reply video lalu ketik *.saudio*.\nDurasi maksimal 10 detik.' }, { quoted: msg });
+    return sock.sendMessage(jid, { text: '🔊 *.saudio* — video jadi stiker bersuara\n\nKirim *video* dengan caption *.saudio*, atau reply video lalu ketik *.saudio*.\nBagian video yang dipakai: 6 detik pertama.' }, { quoted: msg });
   }
-  const dur = Number(msg.message?.videoMessage?.seconds || msg.message?.extendedTextMessage?.contextInfo?.quotedMessage?.videoMessage?.seconds || 0);
-  if (dur > 10) return sock.sendMessage(jid, { text: `❌ Videonya ${dur} detik, maksimal 10 detik ya.` }, { quoted: msg });
+  const { buildSoundSticker, sendSoundSticker } = require('../lib/soundSticker');
+  const r = await buildSoundSticker(media.buffer);
+  const exif = buildExif('Stiker Suara', (process.env.BOT_NAME || 'WaBot').slice(0, 30), 'ss-' + Date.now());
+  const webp = addExif(r.webp, exif);
 
-  if (process.env.SAUDIO_MODE === 'old') {
-    const sticker = await videoToSticker(media.buffer, 10);
-    await sock.sendMessage(jid, { sticker }, { quoted: msg });
-    try {
-      const voice = await videoToVoice(media.buffer, 10);
-      await sock.sendMessage(jid, { audio: voice, mimetype: 'audio/ogg; codecs=opus', ptt: true }, { quoted: msg });
-    } catch (e) {
-      await sock.sendMessage(jid, { text: 'ℹ️ Video ini nggak punya suara yang bisa diambil.' }, { quoted: msg });
-    }
-    return;
+  if (!r.ogg) {
+    await sock.sendMessage(jid, { sticker: webp }, { quoted: msg });
+    return sock.sendMessage(jid, { text: 'ℹ️ Video ini tidak punya suara, jadi dikirim sebagai stiker biasa.' }, { quoted: msg });
   }
-  const mp4 = await videoToSquareMp4(media.buffer, 10);
-  await sock.sendMessage(jid, { video: mp4, mimetype: 'video/mp4', gifPlayback: true }, { quoted: msg });
+  try {
+    const id = await sendSoundSticker(sock, jid, webp, r.ogg, r.seconds);
+    console.log(`[saudio] terkirim id=${id} webp=${(webp.length / 1024).toFixed(0)}KB audio=${(r.ogg.length / 1024).toFixed(0)}KB ${r.seconds}s`);
+  } catch (e) {
+    console.error('[saudio] gagal kirim stiker bersuara:', e.message);
+    await sock.sendMessage(jid, { sticker: webp }, { quoted: msg });
+    await sock.sendMessage(jid, { text: '⚠️ Stiker bersuara gagal dikirim (' + e.message.slice(0, 80) + '), jadi dikirim sebagai stiker biasa.' }, { quoted: msg });
+  }
 }
 
 // .rawmsg — reply pesan apa saja (mis. stiker bersuara dari teman) untuk melihat struktur aslinya.
@@ -195,25 +195,23 @@ function collectStickerUrls(node, out = [], depth = 0) {
   return out;
 }
 
-async function fetchComments(fullUrl, awemeId, cursor) {
-  const reasons = [];
-  try { // sumber 1: TikWM
-    const { data } = await axios.get('https://www.tikwm.com/api/comment/list/', { params: { url: fullUrl, count: 50, cursor }, timeout: 20000, headers: { 'User-Agent': UA } });
-    const list = data?.data?.comments;
-    if (Array.isArray(list)) return { comments: list, next: data.data.cursor, more: !!data.data.hasMore };
-    reasons.push('TikWM: ' + (data?.msg || 'tanpa data'));
-  } catch (e) { reasons.push('TikWM: ' + (e.response?.status ? 'HTTP ' + e.response.status : e.message)); }
-  try { // sumber 2: API web TikTok
-    const { data } = await axios.get('https://www.tiktok.com/api/comment/list/', {
-      params: { aid: 1988, aweme_id: awemeId, count: 50, cursor },
-      timeout: 20000, headers: { 'User-Agent': UA, Referer: 'https://www.tiktok.com/' },
-    });
-    if (Array.isArray(data?.comments)) return { comments: data.comments, next: data.cursor, more: !!data.has_more };
-    reasons.push('TikTok: tanpa komentar');
-  } catch (e) { reasons.push('TikTok: ' + (e.response?.status ? 'HTTP ' + e.response.status : e.message)); }
-  const err = new Error('Gagal ambil komentar');
-  err.reasons = reasons;
-  throw err;
+// Sumber komentar TikTok (diurutkan dari yang datanya paling lengkap). Masing-masing dinormalkan ke {comments, more, next}.
+function commentSources(fullUrl, awemeId) {
+  const mobileUA = 'com.zhiliaoapp.musically/2023303040 (Linux; U; Android 13; en_US; Pixel 7; Build/TQ3A.230805.001; tt-ok/3.12.13.4-tiktok)';
+  return [
+    ['TikTok web', async (c) => {
+      const { data } = await axios.get('https://www.tiktok.com/api/comment/list/', { params: { aid: 1988, aweme_id: awemeId, count: 50, cursor: c }, timeout: 20000, headers: { 'User-Agent': UA, Referer: 'https://www.tiktok.com/' } });
+      return { comments: data?.comments, more: !!data?.has_more, next: data?.cursor };
+    }],
+    ['TikTok app', async (c) => {
+      const { data } = await axios.get('https://api16-normal-c-useast1a.tiktokv.com/aweme/v1/comment/list/', { params: { aweme_id: awemeId, cursor: c, count: 50, aid: 1180, app_name: 'musical_ly', device_platform: 'android', version_code: '330304', manifest_version_code: '2023303040' }, timeout: 20000, headers: { 'User-Agent': mobileUA } });
+      return { comments: data?.comments, more: !!data?.has_more, next: data?.cursor };
+    }],
+    ['TikWM', async (c) => {
+      const { data } = await axios.get('https://www.tikwm.com/api/comment/list/', { params: { url: fullUrl, count: 50, cursor: c }, timeout: 20000, headers: { 'User-Agent': UA } });
+      return { comments: data?.data?.comments, more: !!data?.data?.hasMore, next: data?.data?.cursor };
+    }],
+  ];
 }
 
 // Sumber andal: Apify (isi APIFY_TOKEN di Railway). Field stiker komentar: sticker_animated_url / sticker_url.
@@ -254,24 +252,36 @@ async function cmdStickerTiktok(sock, msg, jid, argText) {
     catch (e) { notes.push('Apify: ' + (e.response?.status ? 'HTTP ' + e.response.status : e.message)); console.error('[stickertiktok] apify:', e.message); }
   }
   if (!urls.length) {
-    let cursor = 0;
-    try {
-      for (let page = 0; page < 6 && urls.length < 30; page++) {
-        const r = await fetchComments(fullUrl, awemeId, cursor);
-        read += r.comments.length;
-        for (const c of r.comments) for (const u of collectStickerUrls([c, c.reply_comment || c.replies || []])) if (!urls.includes(u)) urls.push(u);
-        if (!r.more) break;
-        cursor = r.next;
+    for (const [name, getPage] of commentSources(fullUrl, awemeId)) {
+      let n = 0;
+      try {
+        let cursor = 0;
+        for (let page = 0; page < 6; page++) {
+          const r = await getPage(cursor);
+          if (!Array.isArray(r.comments) || !r.comments.length) break;
+          if (!n) console.log(`[stickertiktok] ${name}: contoh kunci komentar:`, Object.keys(r.comments[0]).join(','));
+          n += r.comments.length;
+          for (const c of r.comments) for (const u of collectStickerUrls([c, c.reply_comment || c.replies || []])) if (!urls.includes(u)) urls.push(u);
+          if (!r.more) break;
+          cursor = r.next;
+        }
+        notes.push(`${name}: ${n} komentar, ${urls.length} stiker`);
+        read = Math.max(read, n);
+      } catch (e) {
+        notes.push(`${name}: ${e.response?.status ? 'HTTP ' + e.response.status : e.message}`);
       }
-    } catch (e) { notes.push(...(e.reasons || [e.message])); }
+      if (urls.length) break;
+    }
   }
   console.log(`[stickertiktok] komentar terbaca: ${read}, stiker: ${urls.length}`, notes.join(' | '));
 
   if (!urls.length) {
-    let t = read
-      ? `😕 ${read} komentar terbaca, tapi tidak ada stiker di dalamnya.`
-      : '😕 Komentar postingan ini tidak bisa dibaca bot.' + (notes.length ? '\n• ' + notes.join('\n• ') : '');
-    if (!read && !process.env.APIFY_TOKEN) t += '\n\nTikTok memblokir pembacaan komentar dari server. Pasang *APIFY_TOKEN* di variabel Railway supaya fitur ini stabil.';
+    let t = '😕 Tidak ada stiker yang berhasil diambil dari komentar.\n\n' + notes.map((x) => '• ' + x).join('\n');
+    if (!process.env.APIFY_TOKEN) {
+      t += '\n\n*Kenapa?* TikTok menyembunyikan data stiker komentar dari server biasa. Supaya fitur ini jalan stabil, pasang *APIFY_TOKEN* (gratis di apify.com → Settings → API & Integrations) di Variables Railway, lalu coba lagi.';
+    } else {
+      t += '\n\nPostingan ini mungkin memang tidak punya komentar bergambar/stiker.';
+    }
     return sock.sendMessage(jid, { text: t }, { quoted: msg });
   }
 
@@ -292,3 +302,4 @@ async function cmdStickerTiktok(sock, msg, jid, argText) {
 }
 
 module.exports = { cmdSaudio, cmdStickerTiktok, cmdRawMsg, _test: { addExif, buildExif, collectStickerUrls } };
+      

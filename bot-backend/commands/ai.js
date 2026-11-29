@@ -32,30 +32,97 @@ function buildPrompt(hist, userText) {
   return prompt;
 }
 
+// ---- RunComputer (OpenAI-compatible): set RUNCOMPUTER_API_KEY di Railway ----
+const RC_BASE = (process.env.RUNCOMPUTER_BASE || 'https://api.runcomputer.cloud/v1').replace(/\/$/, '');
+const RC_KEY = process.env.RUNCOMPUTER_API_KEY || process.env.RUNCOMPUTER_KEY || '';
+let rcModel = process.env.RUNCOMPUTER_MODEL || '';
+let rcBadUntil = 0;
+
+async function rcPickModel() {
+  if (rcModel) return rcModel;
+  const { data } = await axios.get(RC_BASE + '/models', { headers: RC_KEY ? { Authorization: 'Bearer ' + RC_KEY } : {}, timeout: 10000 });
+  const list = data?.data || data?.models || [];
+  const first = list[0]?.id || list[0]?.name || list[0];
+  if (!first) throw new Error('daftar model kosong');
+  rcModel = String(first);
+  console.log('[chatai] model RunComputer dipakai:', rcModel);
+  return rcModel;
+}
+
+async function askRunComputer(hist, userText) {
+  const model = await rcPickModel();
+  const messages = [{ role: 'system', content: PERSONA }];
+  for (const h of hist.slice(-MAX_TURNS)) messages.push({ role: h.role === 'user' ? 'user' : 'assistant', content: h.text.slice(0, 600) });
+  messages.push({ role: 'user', content: userText.slice(0, 1500) });
+  const { data } = await axios.post(RC_BASE + '/chat/completions', { model, messages, temperature: 0.7, max_tokens: 700 }, {
+    headers: { 'Content-Type': 'application/json', ...(RC_KEY ? { Authorization: 'Bearer ' + RC_KEY } : {}) },
+    timeout: 30000,
+  });
+  const out = data?.choices?.[0]?.message?.content ?? data?.choices?.[0]?.text;
+  if (!out || !String(out).trim()) throw new Error('respons kosong');
+  return String(out).trim();
+}
+
+async function askNexa(hist, userText) {
+  const prompt = buildPrompt(hist, userText);
+  const { data } = await axios.get(AI_URL, { params: { text: prompt }, timeout: 45000, maxRedirects: 5 });
+  const out = typeof data === 'string' ? data : data?.result ?? data?.data ?? data?.message ?? data?.answer;
+  if (data?.status === false) throw new Error('API status false');
+  if (!out || !String(out).trim()) throw new Error('respons kosong');
+  return String(out).trim();
+}
+
 async function askAI(key, userText) {
   const hist = history.get(key) || [];
   history.set(key, hist);
-  const prompt = buildPrompt(hist, userText);
+  let reply = null;
   let lastErr;
-  for (let i = 0; i < 3; i++) {
-    try {
-      const { data } = await axios.get(AI_URL, { params: { text: prompt }, timeout: 45000, maxRedirects: 5 });
-      const out = typeof data === 'string' ? data : data?.result ?? data?.data ?? data?.message ?? data?.answer;
-      if (data?.status === false) throw new Error('API status false');
-      if (out && String(out).trim()) {
-        const reply = String(out).trim();
-        hist.push({ role: 'user', text: userText }, { role: 'ai', text: reply });
-        while (hist.length > MAX_TURNS) hist.shift();
-        return reply;
+
+  if (RC_KEY && Date.now() > rcBadUntil) {
+    for (let i = 0; i < 2 && !reply; i++) {
+      try { reply = await askRunComputer(hist, userText); }
+      catch (e) {
+        lastErr = e;
+        const st = e.response?.status;
+        console.error(`[chatai] RunComputer percobaan ${i + 1} gagal:`, st || '', e.response?.data?.error?.message || e.message);
+        if (st === 401 || st === 403) { rcBadUntil = Date.now() + 5 * 60 * 1000; break; } // key salah: jangan diulang terus
+        if (st === 404) rcModel = process.env.RUNCOMPUTER_MODEL || ''; // model berubah: pilih ulang
+        await new Promise((r) => setTimeout(r, 600));
       }
-      throw new Error('respons kosong');
-    } catch (e) {
+    }
+  } else if (!RC_KEY) {
+    console.warn('[chatai] RUNCOMPUTER_API_KEY belum diisi, pakai API Nexa');
+  }
+
+  for (let i = 0; i < 3 && !reply; i++) {
+    try { reply = await askNexa(hist, userText); }
+    catch (e) {
       lastErr = e;
-      console.error(`[chatai] percobaan ${i + 1} gagal:`, e.response?.status || '', e.message);
-      await new Promise((r) => setTimeout(r, 1200));
+      console.error(`[chatai] Nexa percobaan ${i + 1} gagal:`, e.response?.status || '', e.message);
+      await new Promise((r) => setTimeout(r, 1000));
     }
   }
-  throw lastErr || new Error('AI gagal');
+  if (!reply) throw lastErr || new Error('AI gagal');
+  hist.push({ role: 'user', text: userText }, { role: 'ai', text: reply });
+  while (hist.length > MAX_TURNS) hist.shift();
+  return reply;
+}
+
+// .ai <pertanyaan> — tanya langsung tanpa menyalakan mode chatai
+async function cmdAsk(sock, msg, jid, senderJid, text) {
+  const q = (text || '').trim();
+  if (!q) return sock.sendMessage(jid, { text: '🤖 Contoh: *.ai jelaskan apa itu fotosintesis*' }, { quoted: msg });
+  await react(sock, msg, '⏳');
+  try {
+    sock.sendPresenceUpdate('composing', jid).catch(() => {});
+    const reply = await askAI(`${jid}|${senderJid}`, q);
+    await sendReply(sock, jid, msg, reply);
+    await react(sock, msg, '🤖');
+  } catch (e) {
+    console.error('[ai] gagal total:', e.message);
+    await react(sock, msg, '❌');
+    await sendReply(sock, jid, msg, '❌ AI-nya lagi nggak bisa jawab, coba lagi sebentar ya.');
+  }
 }
 
 // antrean per chat: pesan masuk diproses satu-satu, nggak ada yang dibuang
@@ -115,5 +182,5 @@ async function handleChatAi(sock, msg, jid, senderJid, text) {
   return true;
 }
 
-module.exports = { cmdChatAi, handleChatAi, isOwnReply };
-  
+module.exports = { cmdChatAi, cmdAsk, handleChatAi, isOwnReply };
+

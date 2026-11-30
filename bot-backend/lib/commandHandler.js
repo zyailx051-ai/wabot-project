@@ -137,7 +137,7 @@ async function handleMessage(sock, msg, io) {
     lirik: () => extra2.cmdLirik(sock, msg, jid, argText),
     lyrics: () => extra2.cmdLirik(sock, msg, jid, argText),
     amsend: () => extra2.cmdAmSend(sock, msg, jid, senderJid, argText),
-    amverif: () => extra2.cmdAmVerif(sock, msg, jid, senderJid, argText),
+    amverif: () => extra2.cmdAmVerif(sock, msg, jid, senderJid, `${argText} ${(() => { const q = helpers.getQuoted(msg); return q ? helpers.getText(q) : ''; })()}`),
     wink: () => aiimage.cmdWinkApi(sock, msg, jid, argText, enhance, false),
     remini: () => aiimage.cmdWinkApi(sock, msg, jid, argText, enhance, true),
     toanime: () => aiimage.cmdToAnime(sock, msg, jid),

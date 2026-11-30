@@ -4,6 +4,19 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>WaBot — bot WhatsApp serba bisa</title>
+<script>
+// Guard login: halaman ini hanya untuk yang sudah login.
+// Kalau belum ada sesi (wabot_session di localStorage), lempar ke login.html.
+// ?guest=1 = jalan darurat untuk lihat halaman tanpa login.
+(function () {
+  try {
+    var q = new URLSearchParams(location.search);
+    if (q.get("guest") === "1") return;
+    var s = JSON.parse(localStorage.getItem("wabot_session") || "null");
+    if (!s || !s.email) location.replace("login.html?next=" + encodeURIComponent(location.pathname.split("/").pop() || "index.html"));
+  } catch (e) {}
+})();
+</script>
 <meta name="description" content="WaBot: bot WhatsApp untuk stiker, download video, AI, game, dan alat grup. Sambungkan nomormu dalam hitungan detik.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -29,6 +42,8 @@ button,input{font:inherit;color:inherit}
 .btn.bad{background:transparent;border:1px solid #5a2c2c;color:var(--bad)}
 .btn.sm{padding:10px 16px;font-size:14px}
 .hidden{display:none!important}
+
+/* beranda */
 .hero{padding:44px 0 36px}
 .hero h1{font-size:clamp(56px,16vw,104px);font-weight:800;letter-spacing:-.05em}
 .hero p{font-size:19px;color:var(--mu);max-width:30ch;margin:16px 0 28px}
@@ -46,6 +61,8 @@ code,.cmd{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.88em;back
 .how{display:grid;gap:10px}
 .how p{margin:0;padding:14px 16px;background:var(--panel);border-radius:var(--r)}
 @media(min-width:640px){.feat{grid-template-columns:1fr 1fr;column-gap:28px}}
+
+/* sambungkan */
 .back{background:none;border:0;color:var(--mu);cursor:pointer;padding:6px 0;font-size:15px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:24px;margin:14px 0}
 .card h2{font-size:26px;margin-bottom:4px}
@@ -77,6 +94,8 @@ details p{color:var(--mu);margin:10px 0 0}
 h3{font-size:18px;margin:22px 0 12px}
 footer{padding:36px 0 44px;color:var(--mu);font-size:14px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+/* iklan saluran */
 .ov{position:fixed;inset:0;background:rgba(3,8,6,.72);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:20px;z-index:50}
 .ov.hidden{display:none}
 .ad{width:min(420px,100%);background:linear-gradient(160deg,#142a21,#0e1914);border:1px solid #2c4a3b;border-radius:24px;padding:26px 24px;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,.5)}
@@ -86,6 +105,24 @@ footer{padding:36px 0 44px;color:var(--mu);font-size:14px}
 .ad .btn{width:100%;margin-top:10px}
 .ad .skip{background:none;border:0;color:var(--mu);margin-top:6px;padding:10px;cursor:pointer;width:100%;font-size:15px}
 .nav{display:flex;gap:8px;align-items:center}
+/* modal paket premium */
+.planm{width:min(560px,100%);max-height:92dvh;overflow:auto;background:linear-gradient(160deg,#142a21,#0e1914);border:1px solid #2c4a3b;border-radius:24px;padding:26px 24px;box-shadow:0 24px 60px rgba(0,0,0,.5);text-align:left}
+.planm h2{font-size:26px;margin:0 0 4px}
+.planm .sub{color:var(--mu);margin:0 0 18px}
+.planm .plans{display:grid;gap:14px}
+@media(min-width:560px){.planm .plans{grid-template-columns:1fr 1fr}}
+.planm .plan{background:#0b130f;border:1px solid var(--line);border-radius:16px;padding:18px}
+.planm .plan .tag{display:inline-block;background:#2a2113;color:#d4aa5c;border:1px solid #4a3a1a;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700;margin-bottom:8px}
+.planm .plan h3{font-size:19px;margin:0}
+.planm .plan .pprice{font-size:24px;font-weight:800;color:#d4aa5c;margin:6px 0 2px}
+.planm .plan .pprice small{font-size:13px;color:var(--mu);font-weight:400}
+.planm .plan ul{list-style:none;margin:12px 0 16px;padding:0;display:grid;gap:8px;font-size:14px}
+.planm .plan ul li:before{content:"✓ ";color:var(--ac);font-weight:700}
+.planm .plan .btn{width:100%}
+.planm .skip{background:none;border:0;color:var(--mu);margin-top:6px;padding:10px;cursor:pointer;width:100%;font-size:15px}
+.greet{color:var(--mu);font-size:15px;margin:0 0 10px}
+.greet b{color:var(--tx)}
+/* komunitas */
 #chat{display:flex;flex-direction:column;height:100dvh;padding-bottom:0}
 #chat .top{padding:12px 0}
 .chip{display:flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:4px 12px 4px 4px;cursor:pointer;max-width:48vw}
@@ -116,6 +153,7 @@ footer{padding:36px 0 44px;color:var(--mu);font-size:14px}
 .att{display:none;align-items:center;gap:8px;font-size:13px;color:var(--mu);padding:6px 4px}
 .att.on{display:flex}
 .att button{background:none;border:0;color:var(--bad);cursor:pointer;font-size:15px}
+/* profil */
 .sheet{width:min(420px,100%);max-height:92dvh;overflow:auto;background:#0a0a0c;border:1px solid #3a2f1a;border-radius:24px;box-shadow:0 24px 60px rgba(0,0,0,.6)}
 .ban{height:150px;background:#000 center/cover no-repeat;border-radius:24px 24px 0 0;position:relative}
 .ban .x{position:absolute;top:10px;right:10px;width:34px;height:34px;border-radius:50%;border:0;background:rgba(0,0,0,.55);color:#fff;font-size:18px;cursor:pointer}
@@ -137,9 +175,10 @@ footer{padding:36px 0 44px;color:var(--mu);font-size:14px}
 
 <!-- ============ BERANDA ============ -->
 <main id="home" class="wrap">
-  <div class="top"><div class="logo">wa<i>bot</i></div><button class="btn ghost sm" id="goChat">💬 Komunitas</button></div>
+  <div class="top"><div class="logo">wa<i>bot</i></div><div class="nav"><button class="btn sm" id="goPremium" style="background:linear-gradient(90deg,#d4aa5c,#b88a3c);color:#1a1204">💎 Premium</button><button class="btn ghost sm" id="goChat">💬 Komunitas</button><a class="btn ghost sm hidden" id="goDash" href="dashboard.html">Dashboard</a><button class="btn ghost sm hidden" id="btnLogout">Keluar</button></div></div>
 
   <section class="hero">
+    <p class="greet hidden" id="greet">Halo, <b id="greetName"></b> 👋 — <a href="dashboard.html" style="color:var(--ac)">buka Dashboard</a></p>
     <h1>WaBot</h1>
     <p>Bot WhatsApp buat bikin stiker, download video, ngobrol sama AI, dan main game bareng grup.</p>
     <button class="btn" id="startBtn">Mulai</button>
@@ -292,6 +331,13 @@ footer{padding:36px 0 44px;color:var(--mu);font-size:14px}
   <a class="btn" id="adGo" href="#" target="_blank" rel="noopener">Ikuti saluran</a>
   <button class="skip" id="adSkip">Lewati</button>
 </div></div>
+<!-- modal paket premium -->
+<div class="ov hidden" id="planModal"><div class="planm" role="dialog" aria-label="Pilih paket Premium">
+  <h2>💎 Pilih Paket Premium</h2>
+  <p class="sub">Pilih paket, lalu isi data dan bayar di halaman Premium. Premium langsung aktif setelah bayar.</p>
+  <div class="plans" id="planModalCards"></div>
+  <button class="skip" id="planModalX">Tutup</button>
+</div></div>
 <script src="config.js"></script>
 <script>
 const API = "https://wabot-project-production.up.railway.app";
@@ -329,7 +375,7 @@ function render(s, d = {}) {
 
 let seen = 0;
 function onEv(d) { if (!d) return; if (d.id) { if (d.id <= seen) return; seen = d.id; } if (d.hasSession) hasSession = true; render(d.status, d); }
-const socket = typeof io === "function" ? io(API, { query: { sid } }) : { on() {} };
+const socket = typeof io === "function" ? io(API, { query: { sid } }) : { on() {} }; // tetap jalan walau socket.io gagal dimuat; status diambil lewat polling HTTP
 socket.on("connect", () => { if (state === "idle") pill("idle", "Belum tersambung"); });
 socket.on("connect_error", () => {});
 socket.on("status", onEv);
@@ -370,6 +416,7 @@ $("bStart").onclick = async () => { try { show("vWait"); pill("wait", "Menyiapka
 $("bStop").onclick = async () => { try { await post("/api/s/stop", {}); } catch (e) {} };
 $("bClear").onclick = async () => { if (!confirm("Hapus sesi? Kamu perlu menautkan ulang nanti.")) return; try { await post("/api/s/clear", {}); hasSession = false; render("idle"); } catch (e) { render("error", { message: e.message }); } };
 
+// cadangan: kalau socket.io diblokir/gagal, status tetap diambil lewat HTTP biasa
 setInterval(async () => {
   if ($("connect").classList.contains("hidden") || state === "connected") return;
   try {
@@ -383,7 +430,8 @@ setInterval(async () => {
 fetch(API + "/api/stats").then((r) => r.json()).then((s) => countTo(s.totalLinked)).catch(() => {});
 fetch(API + "/api/s/status?sid=" + encodeURIComponent(sid)).then((r) => r.json()).then((s) => { if (s.hasSession) { hasSession = true; $("startBtn").textContent = "Buka panel bot"; } if (s.connected) render("connected", { user: s.user }); else render("idle"); }).catch(() => {});
 
-const CHANNEL_URL = ((window.WABOT_CONFIG || {}).channelUrl || "").trim();
+// ===================== IKLAN SALURAN =====================
+const CHANNEL_URL = ((window.WABOT_CONFIG || {}).channelUrl || "").trim(); // diatur di config.js
 (function () {
   let seenAd = false; try { seenAd = sessionStorage.getItem("wabot_ad") === "1"; } catch (e) {}
   $("adGo").href = CHANNEL_URL;
@@ -395,7 +443,8 @@ const CHANNEL_URL = ((window.WABOT_CONFIG || {}).channelUrl || "").trim();
   if (!seenAd && ready) setTimeout(() => $("ad").classList.remove("hidden"), 700);
 })();
 
-const BANNER = "profile_banner.jpg";
+// ===================== KOMUNITAS =====================
+const BANNER = "profile_banner.jpg"; // file gambar di folder yang sama dengan index.html
 let pid; try { pid = localStorage.getItem("wabot_pid"); } catch (e) {}
 if (!pid) { pid = (crypto.randomUUID ? crypto.randomUUID() : Date.now() + "-" + Math.random().toString(16).slice(2) + "xxxxxxxxxxxxxxxx").replace(/[^a-zA-Z0-9-]/g, ""); try { localStorage.setItem("wabot_pid", pid); } catch (e) {} }
 
@@ -467,6 +516,7 @@ $("tAll").onclick = () => { $("tAll").setAttribute("aria-pressed", "true"); $("t
 $("tBug").onclick = () => { $("tBug").setAttribute("aria-pressed", "true"); $("tAll").setAttribute("aria-pressed", "false"); msgs.classList.add("onlybug"); };
 $("bugBtn").onclick = () => { bugMode = !bugMode; $("bugBtn").setAttribute("aria-pressed", bugMode); $("txt").placeholder = bugMode ? "Jelaskan bug yang kamu temukan…" : "Tulis pesan…"; };
 
+// ---- kirim pesan + lampiran ----
 async function cShrink(file, max, square) {
   const bmp = await createImageBitmap(file);
   const k = square ? 1 : Math.min(1, max / Math.max(bmp.width, bmp.height));
@@ -507,6 +557,7 @@ async function csend() {
 $("sendBtn").onclick = csend;
 $("txt").onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); csend(); } };
 
+// ---- profil ----
 let draftAvatar, draftColor;
 $("ban").style.backgroundImage = `url(${BANNER})`;
 function buildSwatches() { $("sw").innerHTML = ""; COLORS.forEach((c) => { const b = document.createElement("button"); b.style.background = c; b.setAttribute("aria-label", "Warna " + c); b.setAttribute("aria-pressed", c === draftColor); b.onclick = () => { draftColor = c; buildSwatches(); paintPav(); }; $("sw").appendChild(b); }); }
@@ -546,6 +597,49 @@ $("pSave").onclick = async () => {
   } catch (e) { $("pErr").textContent = e.message; $("pErr").classList.remove("hidden"); }
   $("pSave").disabled = false;
 };
+
+// ===================== SESI LOGIN + MODAL PAKET PREMIUM =====================
+// Nama diambil dari wabot_session (dibuat di login.html). Kalau sesi tidak
+// ada, guard di <head> sudah melempar ke login.html duluan.
+(function () {
+  let sess = null;
+  try { sess = JSON.parse(localStorage.getItem("wabot_session") || "null"); } catch (e) {}
+  if (sess && sess.name) {
+    $("greetName").textContent = sess.name;
+    $("greet").classList.remove("hidden");
+    $("goDash").classList.remove("hidden");
+    $("btnLogout").classList.remove("hidden");
+  }
+  $("btnLogout").onclick = () => {
+    try { localStorage.removeItem("wabot_session"); } catch (e) {}
+    location.replace("login.html");
+  };
+})();
+
+// Modal paket: kartu dirender dari config.js (WABOT_CONFIG.PLANS).
+// Kalau config gagal dimuat, pakai daftar cadangan yang sama.
+(function () {
+  const FALLBACK = [
+    { id: "biasa", name: "Paket Biasa", price: 2000, days: 30, tag: "Paling laris", features: [".amsend — kirim permintaan aktivasi AM", ".amverif — verifikasi pakai link email", ".cekpremium — cek masa aktif Premium"] },
+    { id: "standar", name: "Paket Standar", price: 5000, days: 30, tag: "Paling lengkap", features: ["Semua isi Paket Biasa", "AI HD — .wink, .remini, .toanime, .tokartun, .to3d", "Downloader — .tiktok, .ig, .fb, .yt, .play", "Stiker — .sticker, .brat, .bratvid2"] }
+  ];
+  const PLANS = (window.WABOT_CONFIG && Array.isArray(window.WABOT_CONFIG.PLANS) && window.WABOT_CONFIG.PLANS.length) ? window.WABOT_CONFIG.PLANS : FALLBACK;
+  const rp = (n) => "Rp " + Number(n || 0).toLocaleString("id-ID");
+  const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  $("planModalCards").innerHTML = PLANS.map((p) => (
+    '<div class="plan">' + (p.tag ? '<span class="tag">' + esc(p.tag) + "</span>" : "") +
+    "<h3>" + esc(p.name) + "</h3>" +
+    '<div class="pprice">' + rp(p.price) + " <small>/ " + esc(p.days) + " hari</small></div>" +
+    "<ul>" + (p.features || []).map((f) => "<li>" + esc(f) + "</li>").join("") + "</ul>" +
+    '<a class="btn" style="background:linear-gradient(90deg,#d4aa5c,#b88a3c);color:#1a1204" href="premium.html?plan=' + encodeURIComponent(p.id) + '">Pilih</a></div>'
+  )).join("");
+  const open = () => $("planModal").classList.remove("hidden");
+  const close = () => $("planModal").classList.add("hidden");
+  $("goPremium").onclick = open;
+  $("planModalX").onclick = close;
+  $("planModal").onclick = (e) => { if (e.target === $("planModal")) close(); };
+})();
 </script>
 </body>
-  </html>
+    </html>
+  

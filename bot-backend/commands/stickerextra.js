@@ -158,22 +158,6 @@ async function cmdSaudio(sock, msg, jid) {
   }
 }
 
-// .rawmsg — reply pesan apa saja (mis. stiker bersuara dari teman) untuk melihat struktur aslinya.
-async function cmdRawMsg(sock, msg, jid) {
-  const q = msg.message?.extendedTextMessage?.contextInfo?.quotedMessage;
-  if (!q) return sock.sendMessage(jid, { text: 'Reply pesan yang mau dicek, lalu ketik *.rawmsg*' }, { quoted: msg });
-  const skip = /thumbnail|mediaKey|fileSha256|fileEncSha256|directPath|waveform|streamingSidecar|scansSidecar|midQualityFileSha256/i;
-  const clean = (o) => {
-    if (Array.isArray(o)) return o.map(clean);
-    if (o && typeof o === 'object') {
-      if (o.type === 'Buffer' || o instanceof Uint8Array) return '[binary]';
-      return Object.fromEntries(Object.entries(o).filter(([k]) => !skip.test(k)).map(([k, v]) => [k, clean(v)]));
-    }
-    return o;
-  };
-  await sock.sendMessage(jid, { text: '```' + JSON.stringify(clean(q), null, 1).slice(0, 3000) + '```' }, { quoted: msg });
-}
-
 // ---------- komentar TikTok: ambil stiker-nya ----------
 const UA = 'Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Mobile Safari/537.36';
 
@@ -308,9 +292,9 @@ async function cmdStickerTiktok(sock, msg, jid, argText) {
       console.error('[stickertiktok] gagal satu stiker:', e.message);
     }
   }
-  await sock.sendMessage(jid, { text: n ? `✅ Pack *${pack}* — ${n} stiker dari komentar. Tekan lama stiker → Simpan ke stiker favorit.` : '❌ Stikernya ketemu tapi gagal diunduh/diubah.' }, { quoted: msg });
+  await sock.sendMessage(jid, { text: n ? `✅ Pack *${pack}* — ${n} stiker dari komentar, semuanya sudah satu pack.\nCara simpan: tekan lama salah satu stiker di atas → Tambah ke favorit. WhatsApp nggak ngizinin bot langsung masukin pack ke HP lu, jadi tiap stiker tetap disimpan sekali.` : '❌ Stikernya ketemu tapi gagal diunduh/diubah.' }, { quoted: msg });
 }
 
-module.exports = { cmdSaudio, cmdStickerTiktok, cmdRawMsg, _test: { addExif, buildExif, collectStickerUrls, commentSources, apifyStickers } };
+module.exports = { cmdSaudio, cmdStickerTiktok, _test: { addExif, buildExif, collectStickerUrls, commentSources, apifyStickers } };
 
-        
+      

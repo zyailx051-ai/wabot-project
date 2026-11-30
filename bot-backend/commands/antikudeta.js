@@ -1,9 +1,11 @@
 const { getGroupSettings, setGroupSetting } = require('../lib/store');
 const lidmap = require('../lib/lidmap');
+const { isOwnerOf } = require('../lib/groupUtils');
 
 const WINDOW_MS = 60 * 1000; // jendela waktu pantau
 const MASS_LIMIT = 3; // 3 anggota dikeluarkan oleh satu admin dalam 1 menit = mencurigakan
 const removals = new Map(); // `${grup}|${pelaku}` -> [waktu, ...]
+const lastNoAdminNotice = new Map(); // jid -> waktu terakhir info "bot bukan admin"
 
 const idOf = (p) => (typeof p === 'string' ? p : p?.phoneNumber || p?.id || '');
 const idsOf = (j) => {
@@ -43,9 +45,19 @@ async function handleEvent(sock, event) {
   let meta;
   try { meta = await sock.groupMetadata(jid); } catch (e) { return; }
   const trusted = [meta.owner, meta.ownerPn, ...(settings.antikudetaWL || [])].filter(Boolean);
-  if (inList(trusted, author)) return;
+  // Pemilik grup selalu tepercaya — dicek juga lewat isOwnerOf supaya
+  // tetap kebal walau bentuk ID-nya beda (LID vs nomor) dan pemetaan
+  // LID->nomor di lidmap belum sempat dipelajari bot.
+  if (inList(trusted, author) || isOwnerOf(meta, author)) return;
   if (!botIsAdmin(sock, meta)) {
     console.error('[antikudeta] bot bukan admin di', jid, '- nggak bisa bertindak');
+    // Beri tahu grup (dibatasi 1x/10 menit) supaya fitur tidak terlihat
+    // mati diam-diam saat bot kehilangan admin.
+    const now = Date.now();
+    if (now - (lastNoAdminNotice.get(jid) || 0) > 600000) {
+      lastNoAdminNotice.set(jid, now);
+      await sock.sendMessage(jid, { text: '⚠️ Anti Kudeta aktif tapi bot bukan *admin* grup ini, jadi tidak bisa membatalkan perubahan admin. Jadikan bot admin dulu ya.' }).catch(() => {});
+    }
     return;
   }
   const targets = (participants || []).map(idOf).filter(Boolean);
@@ -53,14 +65,22 @@ async function handleEvent(sock, event) {
   if (action === 'remove') {
     const key = `${jid}|${lidmap.norm(author)}`;
     const now = Date.now();
-    const arr = (removals.get(key) || []).filter((t) => now - t < WINDOW_MS);
-    for (let i = 0; i < targets.length; i++) arr.push(now);
+    // Simpan juga SIAPA yang dikeluarkan (bukan cuma waktunya), supaya
+    // saat ambang tercapai SEMUA korban bisa ditambahkan lagi — dulu
+    // yang dicoba ditambahkan cuma korban dari event terakhir.
+    const arr = (removals.get(key) || []).filter((e) => now - e.t < WINDOW_MS);
+    for (const t of targets) arr.push({ t: now, id: t });
     removals.set(key, arr);
     if (arr.length >= MASS_LIMIT) {
       removals.delete(key);
-      await safeUpdate(sock, jid, [author], 'demote');
-      await safeUpdate(sock, jid, targets, 'add');
-      await sock.sendMessage(jid, { text: `🚨 *ANTI KUDETA*\n${num(author)} mengeluarkan banyak anggota sekaligus.\nJabatan admin-nya dicabut dan anggota yang dikeluarkan dicoba ditambahkan lagi.`, mentions: [author] });
+      const victims = [...new Set(arr.map((e) => e.id))];
+      const demoted = await safeUpdate(sock, jid, [author], 'demote');
+      const readded = await safeUpdate(sock, jid, victims, 'add');
+      if (demoted && readded) {
+        await sock.sendMessage(jid, { text: `🚨 *ANTI KUDETA*\n${num(author)} mengeluarkan banyak anggota sekaligus.\nJabatan admin-nya dicabut dan anggota yang dikeluarkan dicoba ditambahkan lagi.`, mentions: [author] });
+      } else {
+        await sock.sendMessage(jid, { text: `🚨 *ANTI KUDETA*\n${num(author)} mengeluarkan banyak anggota sekaligus, tapi bot gagal ${!demoted ? 'mencabut jabatan admin-nya' : ''}${!demoted && !readded ? ' dan ' : ''}${!readded ? 'menambahkan lagi anggota yang dikeluarkan' : ''} (bot mungkin bukan admin / tidak punya izin).`, mentions: [author] });
+      }
     }
     return;
   }
@@ -68,15 +88,23 @@ async function handleEvent(sock, event) {
   if (action === 'promote') {
     const toRevert = targets.filter((t) => !inList(trusted, t));
     if (!toRevert.length) return;
-    await safeUpdate(sock, jid, toRevert, 'demote');
-    await sock.sendMessage(jid, { text: `🛡️ *ANTI KUDETA*\n${num(author)} mencoba menjadikan ${toRevert.map(num).join(', ')} admin.\nDibatalkan. Hanya pemilik grup / admin whitelist yang boleh mengatur admin.`, mentions: [author, ...toRevert] });
+    const ok = await safeUpdate(sock, jid, toRevert, 'demote');
+    if (ok) {
+      await sock.sendMessage(jid, { text: `🛡️ *ANTI KUDETA*\n${num(author)} mencoba menjadikan ${toRevert.map(num).join(', ')} admin.\nDibatalkan. Hanya pemilik grup / admin whitelist yang boleh mengatur admin.`, mentions: [author, ...toRevert] });
+    } else {
+      await sock.sendMessage(jid, { text: `🚨 *ANTI KUDETA*\n${num(author)} mencoba menjadikan ${toRevert.map(num).join(', ')} admin, tapi bot GAGAL membatalkannya (bot mungkin bukan admin / tidak punya izin).`, mentions: [author, ...toRevert] });
+    }
     return;
   }
 
   if (action === 'demote') {
-    await safeUpdate(sock, jid, targets, 'promote');
-    await safeUpdate(sock, jid, [author], 'demote');
-    await sock.sendMessage(jid, { text: `🚨 *ANTI KUDETA*\n${num(author)} mencopot admin ${targets.map(num).join(', ')}.\nAdmin dikembalikan dan jabatan ${num(author)} dicabut.`, mentions: [author, ...targets] });
+    const back = await safeUpdate(sock, jid, targets, 'promote');
+    const down = await safeUpdate(sock, jid, [author], 'demote');
+    if (back && down) {
+      await sock.sendMessage(jid, { text: `🚨 *ANTI KUDETA*\n${num(author)} mencopot admin ${targets.map(num).join(', ')}.\nAdmin dikembalikan dan jabatan ${num(author)} dicabut.`, mentions: [author, ...targets] });
+    } else {
+      await sock.sendMessage(jid, { text: `🚨 *ANTI KUDETA*\n${num(author)} mencopot admin ${targets.map(num).join(', ')}, tapi bot GAGAL ${!back ? 'mengembalikan admin-nya' : ''}${!back && !down ? ' dan ' : ''}${!down ? 'mencabut jabatan pelaku' : ''} (bot mungkin bukan admin / tidak punya izin).`, mentions: [author, ...targets] });
+    }
   }
 }
 
@@ -137,3 +165,4 @@ async function cmdAntiKudeta(sock, msg, jid, senderJid, text) {
 }
 
 module.exports = { cmdAntiKudeta, handleEvent, _test: { same, inList } };
+                

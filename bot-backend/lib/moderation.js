@@ -1,8 +1,11 @@
 // Penindakan pelanggaran untuk antilink & antitagsw.
 //  - tanpa --warn : antilink = hapus + langsung kick, antitagsw = hapus saja
 //  - dengan --warn: hapus + peringatan, pelanggaran ke-3 = kick
+// Kebal: admin grup, pemilik grup, dan bot sendiri.
+// Bot harus jadi admin grup, kalau bukan admin bot hanya bisa memberi tahu
+// (tidak bisa menghapus / mengeluarkan).
 const { getGroupSettings, addWarn, resetWarn } = require('./store');
-const { userPart, findParticipant, isAdminOf, botIsAdmin } = require('./groupUtils');
+const { userPart, findParticipant, isAdminOf, botIsAdmin, isBotJid, isOwnerOf } = require('./groupUtils');
 
 const MAX_WARN = 3;
 const lastNotice = new Map(); // supaya info "bot bukan admin" tidak membanjiri grup
@@ -10,6 +13,10 @@ const lastNotice = new Map(); // supaya info "bot bukan admin" tidak membanjiri 
 async function handleViolation(sock, msg, jid, senderJid, kind, reason) {
   const tag = `[${kind}]`;
   const warnMode = !!getGroupSettings(jid)[kind + 'Warn'];
+
+  // Bot sendiri tidak pernah ditindak (mis. bot kirim link hasil downloader).
+  if (isBotJid(sock, senderJid)) return false;
+  if (msg.key && msg.key.fromMe) return false;
 
   let meta;
   try {
@@ -19,8 +26,8 @@ async function handleViolation(sock, msg, jid, senderJid, kind, reason) {
     return false;
   }
 
-  if (isAdminOf(meta, senderJid)) {
-    console.log(tag, 'dilewati: pengirim adalah admin grup', userPart(senderJid));
+  if (isAdminOf(meta, senderJid) || isOwnerOf(meta, senderJid)) {
+    console.log(tag, 'dilewati: pengirim adalah admin/pemilik grup', userPart(senderJid));
     return false;
   }
 
@@ -40,7 +47,11 @@ async function handleViolation(sock, msg, jid, senderJid, kind, reason) {
   }
 
   try {
-    await sock.sendMessage(jid, { delete: msg.key });
+    // Hapus pesan pelanggar. Normalisasi remoteJid ke grup: pesan tag
+    // status kadang datang dengan remoteJid 'status@broadcast', kalau
+    // tidak dinormalisasi hapusnya gagal diam-diam.
+    const delKey = { ...msg.key, remoteJid: jid };
+    await sock.sendMessage(jid, { delete: delKey });
   } catch (e) {
     console.error(tag, 'gagal menghapus pesan:', e.message);
   }
@@ -83,4 +94,4 @@ async function handleViolation(sock, msg, jid, senderJid, kind, reason) {
 }
 
 module.exports = { handleViolation, MAX_WARN };
-    
+  

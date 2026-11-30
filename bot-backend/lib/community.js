@@ -11,7 +11,7 @@ const MAX_MSGS = 300;
 const ADMIN_KEY = process.env.ADMIN_KEY || '';
 fs.mkdirSync(MEDIA_DIR, { recursive: true });
 
-let db = { nextId: 1, messages: [], profiles: {}, deleted: [], banned: [] };
+let db = { nextId: 1, messages: [], profiles: {}, deleted: [], banned: [], stories: [], nextStoryId: 1 };
 try { db = { ...db, ...JSON.parse(fs.readFileSync(DB_FILE, 'utf8')) }; } catch (e) { /* mulai baru */ }
 let saveTimer = null;
 const save = () => {
@@ -58,6 +58,35 @@ function profileOf(pid) {
 }
 const publicProfile = (uid, p) => ({ uid, name: p.name, bio: p.bio, avatar: p.avatar, color: p.color, joined: p.joined });
 
+// ---- story (status): kedaluwarsa 24 jam seperti WhatsApp ----
+const STORY_TTL = 24 * 3600 * 1000;
+const MAX_STORIES = 100;
+function mediaReferenced(file) {
+  for (const m of db.messages) {
+    if (m.media && m.media.file === file) return true;
+    if (m.replyTo && m.replyTo.media && m.replyTo.media.file === file) return true;
+  }
+  for (const s of db.stories) if (s.media && s.media.file === file) return true;
+  return false;
+}
+function pruneStories() {
+  const now = Date.now();
+  const expired = db.stories.filter((s) => s.expiresAt <= now);
+  let changed = false;
+  if (expired.length) {
+    const ids = new Set(expired.map((s) => s.id));
+    db.stories = db.stories.filter((s) => !ids.has(s.id));
+    for (const s of expired) if (s.media && !mediaReferenced(s.media.file)) fs.rm(path.join(MEDIA_DIR, s.media.file), () => {});
+    changed = true;
+  }
+  if (db.stories.length > MAX_STORIES) {
+    const cut = db.stories.splice(0, db.stories.length - MAX_STORIES);
+    for (const s of cut) if (s.media && !mediaReferenced(s.media.file)) fs.rm(path.join(MEDIA_DIR, s.media.file), () => {});
+    changed = true;
+  }
+  if (changed) save();
+}
+
 module.exports = function mount(app, express) {
   const bad = (res, code, error) => res.status(code).json({ error });
   const who = (req, res) => {
@@ -88,14 +117,65 @@ module.exports = function mount(app, express) {
       if (f && /^[a-f0-9]{24}\.(jpg|png|gif|webp|mp4|webm)$/.test(f) && fs.existsSync(path.join(MEDIA_DIR, f))) media = { type: /\.(mp4|webm)$/.test(f) ? 'video' : 'image', file: f };
     }
     if (!text && !media) return bad(res, 400, 'Pesan kosong.');
-    const msg = { id: db.nextId++, uid: u.uid, name: u.p.name, avatar: u.p.avatar, color: u.p.color, text, media, bug: !!req.body.bug, ts: Date.now() };
+    // Balasan: snapshot pesan/story yang dibalas (nama + cuplikan + media),
+    // supaya kutipan tetap tampil walau pesan aslinya terhapus.
+    let replyTo = null;
+    const rt = req.body.replyTo;
+    if (rt && typeof rt === 'object') {
+      const t = rt.type === 'story' ? 'story' : 'msg';
+      const rid = Number(rt.id);
+      const rname = clean(rt.name, 24);
+      const rtext = clean(rt.text, 200);
+      let rmedia = null;
+      if (rt.media && typeof rt.media === 'object') {
+        const f = String(rt.media.file || '');
+        const mt = rt.media.type === 'video' ? 'video' : 'image';
+        if (/^[a-f0-9]{24}\.(jpg|png|gif|webp|mp4|webm)$/.test(f) && fs.existsSync(path.join(MEDIA_DIR, f))) rmedia = { type: mt, file: f };
+      }
+      if (Number.isInteger(rid) && rid > 0 && rname) replyTo = { type: t, id: rid, name: rname, text: rtext, media: rmedia };
+    }
+    const msg = { id: db.nextId++, uid: u.uid, name: u.p.name, avatar: u.p.avatar, color: u.p.color, text, media, bug: !!req.body.bug, ts: Date.now(), replyTo };
     db.messages.push(msg);
     while (db.messages.length > MAX_MSGS) {
       const old = db.messages.shift();
-      if (old.media) fs.rm(path.join(MEDIA_DIR, old.media.file), () => {});
+      if (old.media && !mediaReferenced(old.media.file)) fs.rm(path.join(MEDIA_DIR, old.media.file), () => {});
     }
     save();
     res.json({ message: msg });
+  });
+
+  // ---- story (status) 24 jam ----
+  app.get('/api/chat/stories', (req, res) => {
+    pruneStories();
+    const pid = req.query.pid;
+    if (PID_RE.test(pid || '')) online.set(uidOf(pid), Date.now());
+    res.json({ stories: db.stories.slice().sort((a, b) => a.ts - b.ts) });
+  });
+
+  app.post('/api/chat/story', (req, res) => {
+    const u = who(req, res); if (!u) return;
+    if (limited('story:' + u.uid, 10, 600000)) return bad(res, 429, 'Terlalu sering membuat story, tunggu sebentar.');
+    const kind = req.body.kind === 'image' || req.body.kind === 'video' ? req.body.kind : 'text';
+    const text = clean(req.body.text, 200);
+    let bg = null;
+    if (typeof req.body.bg === 'string' && /^#[0-9a-fA-F]{6}$/.test(req.body.bg)) bg = req.body.bg;
+    if (kind === 'text' && !bg) bg = '#128C7E';
+    let media = null;
+    if (kind !== 'text') {
+      const m = req.body.media;
+      if (m && typeof m.url === 'string') {
+        const f = m.url.split('/media/')[1];
+        if (f && /^[a-f0-9]{24}\.(jpg|png|gif|webp|mp4|webm)$/.test(f) && fs.existsSync(path.join(MEDIA_DIR, f))) media = { type: /\.(mp4|webm)$/.test(f) ? 'video' : 'image', file: f };
+      }
+      if (!media) return bad(res, 400, 'Story foto/video butuh media yang sudah diunggah.');
+    }
+    if (kind === 'text' && !text) return bad(res, 400, 'Story teks tidak boleh kosong.');
+    pruneStories();
+    const now = Date.now();
+    const s = { id: db.nextStoryId++, uid: u.uid, name: u.p.name, avatar: u.p.avatar, color: u.p.color, kind, text, bg, media, ts: now, expiresAt: now + STORY_TTL };
+    db.stories.push(s);
+    save();
+    res.json({ story: s });
   });
 
   app.post('/api/chat/profile', (req, res) => {
@@ -159,4 +239,5 @@ module.exports = function mount(app, express) {
     res.json({ ok: true });
   });
 };
+
   

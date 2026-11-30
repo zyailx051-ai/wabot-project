@@ -25,7 +25,6 @@ const SECTIONS = [
     [`${P}smeme atas|bawah`, 'meme di atas foto'],
     [`${P}saudio`, 'video jadi stiker bersuara'],
     [`${P}stcktiktok <link>`, 'stiker dari komentar TikTok'],
-    [`${P}stickertiktok <link>`, 'alias: stiker dari komentar TikTok'],
   ]],
   ['🏮 GAMBAR & MEME', [
     [`${P}iqc <teks>`, 'chat iPhone palsu'],
@@ -62,7 +61,6 @@ const SECTIONS = [
     [`${P}removebg`, 'hapus background'],
     [`${P}rndmanime`, 'gambar anime acak'],
     [`${P}rndmmeme`, 'meme acak'],
-    [`${P}rawmsg`, 'lihat isi pesan yang di-reply'],
     [`${P}ttstalk <user>`, 'info akun TikTok'],
     [`${P}lahelu <kata>`, 'cari meme di Lahelu'],
     [`${P}lirik <judul/lirik>`, 'cari lirik lagu'],
@@ -149,4 +147,5 @@ module.exports = {
   handlePollVotes: async () => {},
   remember: () => {},
 };
-                                            
+
+     

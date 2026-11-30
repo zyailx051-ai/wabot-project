@@ -29,17 +29,28 @@ async function withTmp(fn) {
   }
 }
 
-function cleanError(e) {
+function cleanError(e, input = '') {
   const m = String((e && e.message) || e);
+  const isIG = /instagram\.com|instagr\.am/i.test(input);
+  const isFB = /facebook\.com|fb\.watch/i.test(input);
+  if (/isn't available to everyone|can't be seen by certain audiences|audience restriction|not available to everyone/i.test(m)) {
+    return 'Konten ini dibatasi audiensnya sama pemilik/platform (umur, wilayah, atau akun tertentu) — jadi nggak bisa diunduh siapa pun tanpa login, bukan salah bot. Coba link lain yang publik.';
+  }
   if (/not a bot|confirm you/i.test(m)) {
     return 'Server bot diblokir platform (diminta login/verifikasi). Biasanya terjadi di YouTube/Instagram dari server hosting.';
   }
   if (/IP address is blocked|blocked from accessing/i.test(m)) return 'IP server bot diblokir oleh platform ini (umum terjadi di server hosting).';
   if (/login|log in|cookies|authentication|private/i.test(m)) {
-    return 'Konten ini butuh login atau bersifat privat, jadi nggak bisa diunduh.';
+    let t = 'Konten ini butuh login atau bersifat privat, jadi nggak bisa diunduh.';
+    if (isIG) t += ' (Owner bisa isi IG_COOKIES di Railway kalau ini konten akun sendiri.)';
+    if (isFB) t += ' (Owner bisa isi FB_COOKIES di Railway kalau ini konten akun sendiri.)';
+    return t;
   }
   if (/Unsupported URL/i.test(m)) return 'Link nggak dikenali. Pastikan link lengkap dan publik.';
+  if (/no video formats|No video formats/i.test(m)) return 'Di link itu nggak ada video (kemungkinan foto/gambar). Coba link video lain.';
   if (/no video|There is no video/i.test(m)) return 'Di link itu nggak ada video yang bisa diunduh.';
+  if (/timed out|Unable to download JSON metadata/i.test(m)) return 'Server platform lambat / memblokir permintaan dari server bot. Coba lagi beberapa saat lagi.';
+  if (/Requested format is not available/i.test(m)) return 'Format video nggak tersedia di link itu. Coba link lain atau coba lagi nanti.';
   return m.slice(0, 200);
 }
 
@@ -55,22 +66,56 @@ function cookieArgs(dir, input = '') {
   return ['--cookies', file];
 }
 
+const VIDEO_FMT = 'bv*[height<=720][ext=mp4]+ba[ext=m4a]/b[height<=720][ext=mp4]/b[ext=mp4]/b';
+const VIDEO_FMT_PROG = 'b[ext=mp4]/b'; // progresif saja, tanpa merge (nggak butuh ffmpeg)
+
+// Argumen tambahan per platform untuk yt-dlp.
+function ytExtraArgs(input) {
+  if (/youtu\.?be|youtube\.com/i.test(input) || /^ytsearch\d*:/i.test(input)) {
+    // Player client Android lolos dari cek bot YouTube di IP server hosting (dites 2026-11-30).
+    return ['--extractor-args', 'youtube:player_client=android,web'];
+  }
+  return [];
+}
+
 async function fetchWithYtdlp(input, mode, dir) {
   const out = path.join(dir, 'media.%(ext)s');
-  const base = ['--no-playlist', '--no-warnings', '--max-filesize', `${MAX_MB}M`, '-o', out, ...cookieArgs(dir, input)];
-  const args =
-    mode === 'audio'
-      ? [...base, '-x', '--audio-format', 'mp3', '--audio-quality', '5', input]
-      : [
-          ...base,
-          '-f', 'bv*[height<=720][ext=mp4]+ba[ext=m4a]/b[height<=720][ext=mp4]/b[ext=mp4]/b',
-          '--merge-output-format', 'mp4',
-          input,
-        ];
-  await runYtdlp(args);
-  const file = fs.readdirSync(dir).find((f) => f.startsWith('media.'));
-  if (!file) throw new Error(`Hasil unduhan nggak ketemu (mungkin lebih dari ${MAX_MB}MB).`);
-  return path.join(dir, file);
+  const base = ['--no-playlist', '--no-warnings', '--max-filesize', `${MAX_MB}M`, '-o', out, ...cookieArgs(dir, input), ...ytExtraArgs(input)];
+  const grab = () => {
+    const file = fs.readdirSync(dir).find((f) => f.startsWith('media.'));
+    if (!file) throw new Error(`Hasil unduhan nggak ketemu (mungkin lebih dari ${MAX_MB}MB).`);
+    return path.join(dir, file);
+  };
+  const wipe = () => {
+    for (const f of fs.readdirSync(dir).filter((x) => x.startsWith('media.'))) fs.unlinkSync(path.join(dir, f));
+  };
+  if (mode === 'audio') {
+    try {
+      await runYtdlp([...base, '-x', '--audio-format', 'mp3', '--audio-quality', '5', input]);
+      return grab();
+    } catch (e) {
+      // ffmpeg mungkin nggak ada di server: unduh audio mentah (m4a) tanpa konversi.
+      if (/ffmpeg|Post-processing|post-process|ffprobe/i.test(String(e.message || ''))) {
+        wipe();
+        await runYtdlp([...base, '-f', 'ba[ext=m4a]/ba', input]);
+        return grab();
+      }
+      throw e;
+    }
+  }
+  try {
+    await runYtdlp([...base, '-f', VIDEO_FMT, '--merge-output-format', 'mp4', input]);
+    return grab();
+  } catch (e) {
+    const msg = String(e.message || '');
+    // Konten dibatasi/login: ganti format nggak akan nolong, jangan buang waktu.
+    if (/available to everyone|certain audiences|login|private|cookies|authentication/i.test(msg)) throw e;
+    // Format/merge gagal (mis. reel vertikal tanpa format gabungan, ffmpeg nggak ada):
+    // coba sekali lagi dengan format progresif saja.
+    wipe();
+    await runYtdlp([...base, '-f', VIDEO_FMT_PROG, input]);
+    return grab();
+  }
 }
 
 async function downloadAndSend(sock, msg, jid, input, mode, caption) {
@@ -79,11 +124,12 @@ async function downloadAndSend(sock, msg, jid, input, mode, caption) {
     try {
       file = await fetchWithYtdlp(input, mode, dir);
     } catch (e) {
-      throw new Error(cleanError(e));
+      throw new Error(cleanError(e, input));
     }
     const buffer = fs.readFileSync(file);
     if (mode === 'audio') {
-      return sock.sendMessage(jid, { audio: buffer, mimetype: 'audio/mpeg' }, { quoted: msg });
+      const mt = /\.m4a$/i.test(file) ? 'audio/mp4' : 'audio/mpeg';
+      return sock.sendMessage(jid, { audio: buffer, mimetype: mt }, { quoted: msg });
     }
     if (buffer.length > WA_VIDEO_LIMIT) {
       return sock.sendMessage(
@@ -94,6 +140,117 @@ async function downloadAndSend(sock, msg, jid, input, mode, caption) {
     }
     return sock.sendMessage(jid, { video: buffer, mimetype: 'video/mp4', caption }, { quoted: msg });
   });
+}
+
+// Kirim buffer video dengan batas 16MB WhatsApp (lebih dari itu jadi dokumen).
+async function sendVideoBuffer(sock, msg, jid, buffer, caption) {
+  if (buffer.length > WA_VIDEO_LIMIT) {
+    return sock.sendMessage(jid, { document: buffer, mimetype: 'video/mp4', fileName: 'video.mp4', caption }, { quoted: msg });
+  }
+  return sock.sendMessage(jid, { video: buffer, mimetype: 'video/mp4', caption }, { quoted: msg });
+}
+
+// ---------- Instagram: fallback ddinstagram (embed) ----------
+// ddinstagram menyajikan halaman embed dengan og:video. Dari VM ini tidak
+// bisa dites (host-nya tidak terjangkau dari VM: koneksi kosong), jadi ini
+// hanya jalan terakhir setelah yt-dlp gagal — kalau di Railway juga gagal,
+// error yt-dlp yang dipakai.
+async function igDdinstagram(url) {
+  const m = String(url).match(/instagram\.com\/(?:reel|p|reels?)\/([A-Za-z0-9_-]+)/i);
+  if (!m) throw new Error('ID reel/post IG nggak ketemu di link');
+  const { data: html } = await axios.get(`https://www.ddinstagram.com/reel/${m[1]}/`, {
+    headers: { 'User-Agent': UA }, timeout: 12000, maxRedirects: 3,
+  });
+  const s = String(html);
+  const v =
+    s.match(/<meta[^>]+property=["']og:video:secure_url["'][^>]+content=["']([^"']+)["']/i) ||
+    s.match(/<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:video:secure_url["']/i) ||
+    s.match(/<meta[^>]+property=["']og:video["'][^>]+content=["']([^"']+)["']/i) ||
+    s.match(/<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:video["']/i);
+  if (!v) throw new Error('ddinstagram nggak ngasih link video');
+  return { videoUrl: v[1].replace(/&amp;/g, '&') };
+}
+
+// ---------- Twitter/X: API gratis vxtwitter (tanpa key) ----------
+// yt-dlp ke X sering timeout dari IP server hosting; vxtwitter mengembalikan
+// URL media langsung (video/foto/GIF). Foto kartu pratinjau link (card_img)
+// diabaikan — itu bukan media asli tweet-nya.
+function twParse(url) {
+  const m = String(url).match(/(?:twitter\.com|x\.com)\/([A-Za-z0-9_]+)\/status\/(\d+)/i) ||
+    String(url).match(/(?:twitter\.com|x\.com)\/i\/status\/(\d+)/i);
+  if (!m) return null;
+  if (m.length === 3) return { user: m[1], id: m[2] };
+  return { user: 'i', id: m[1] };
+}
+async function twVxTwitter(url) {
+  const p = twParse(url);
+  if (!p) throw new Error('Link tweet nggak dikenali (butuh /status/<id>)');
+  // Header browser lengkap: API-nya (Cloudflare) menolak request dengan UA minimal dari IP server.
+  const headers = {
+    'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
+    Accept: 'application/json, text/plain, */*', 'Accept-Language': 'en-US,en;q=0.9', Referer: 'https://x.com/',
+  };
+  let lastErr = 'tanpa respons';
+  // Dua mirror API yang sama (vxtwitter & fxtwitter); fxtwitter membungkus
+  // hasilnya di field `tweet`, vxtwitter langsung di root.
+  for (const host of ['api.vxtwitter.com', 'api.fxtwitter.com']) {
+    try {
+      const { data } = await axios.get(`https://${host}/${p.user}/status/${p.id}`, { timeout: 20000, headers });
+      const d = data?.tweet || data;
+      const media = Array.isArray(d?.media_extended) ? d.media_extended : [];
+      const real = media.filter((x) => x && /^https?:/.test(x.url || '') && !/card_img/i.test(x.url));
+      if (!real.length) { lastErr = 'Tweet ini nggak ada video/foto yang bisa diunduh'; continue; }
+      return {
+        text: d?.text || '', author: d?.user_name || d?.user_screen_name || '',
+        media: real.map((x) => ({ type: /video|gif/i.test(x.type || '') ? 'video' : 'photo', url: x.url })),
+      };
+    } catch (e) {
+      lastErr = shortErr(e);
+    }
+  }
+  throw new Error(lastErr);
+}
+
+// ---------- Pinterest: widget API resmi (tanpa key) ----------
+// Mengembalikan info pin: gambar (sampai 564x) dan, kalau pin video,
+// daftar URL videonya. Untuk gambar, og:image halaman pin (736x) lebih
+// besar, jadi dipakai duluan.
+function pinIdFrom(url) {
+  const m = String(url).match(/pinterest\.[a-z.]+\/pin\/(\d+)/i) || String(url).match(/\/pin\/(\d+)/i);
+  return m ? m[1] : null;
+}
+async function pinResolve(url) {
+  // pin.it / short link -> ikuti redirect sampai dapat URL pin lengkap
+  try {
+    const res = await axios.get(url, { maxRedirects: 5, timeout: 15000, headers: { 'User-Agent': UA }, validateStatus: () => true });
+    const finalUrl = res.request?.res?.responseUrl || url;
+    return { id: pinIdFrom(finalUrl), url: finalUrl };
+  } catch (e) {
+    return { id: pinIdFrom(url), url };
+  }
+}
+async function pinWidget(pinId) {
+  const { data } = await axios.get('https://widgets.pinterest.com/v3/pidgets/pins/info/', {
+    params: { pin_ids: pinId }, timeout: 20000, headers: { 'User-Agent': UA },
+  });
+  const p = Array.isArray(data?.data) ? data.data[0] : null;
+  if (!p) throw new Error('Pin nggak ketemu');
+  let videoUrl = null;
+  const vl = p.videos?.video_list;
+  if (p.is_video && vl && typeof vl === 'object') {
+    const cands = Object.values(vl).filter((v) => v && /^https?:/.test(v.url || '')).sort((a, b) => (b.width || 0) - (a.width || 0));
+    if (cands.length) videoUrl = cands[0].url;
+  }
+  const imgs = p.images && typeof p.images === 'object' ? Object.values(p.images).map((i) => i.url).filter(Boolean) : [];
+  return { isVideo: !!p.is_video, videoUrl, images: imgs, title: p.description || '' };
+}
+async function pinOgImage(url) {
+  const { data: html } = await axios.get(url, { headers: { 'User-Agent': UA }, timeout: 20000, maxRedirects: 5 });
+  const m =
+    String(html).match(/<meta[^>]+property=["']og:image["'][^>]+content=["']([^"']+)["']/i) ||
+    String(html).match(/<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:image["']/i);
+  if (!m) throw new Error('Nggak nemu gambar di halaman pin');
+  return m[1].replace(/&amp;/g, '&');
 }
 
 function needUrl(sock, msg, jid, text, example) {
@@ -277,23 +434,72 @@ async function cmdTiktok(sock, msg, jid, text) {
   return sock.sendMessage(jid, { video: await fetchBuffer(r.videoUrl, r.headers), caption }, { quoted: msg });
 }
 
-// ---------- Instagram, Facebook, Twitter/X: yt-dlp ----------
+// ---------- Instagram, Facebook, Twitter/X: yt-dlp + fallback gratis ----------
 async function cmdInstagram(sock, msg, jid, text) {
   const url = needUrl(sock, msg, jid, text, '.ig https://www.instagram.com/reel/xxxxx');
   if (!url) return;
-  await downloadAndSend(sock, msg, jid, url, 'video', '📸 Instagram');
+  try {
+    await downloadAndSend(sock, msg, jid, url, 'video', '📸 Instagram');
+    return;
+  } catch (e) {
+    // Reel dibatasi audiens / butuh login: fallback lain nggak akan nolong.
+    if (/dibatasi audiens|butuh login|bersifat privat/i.test(e.message)) throw e;
+    console.error('[instagram] yt-dlp gagal, coba ddinstagram:', e.message);
+  }
+  // Jalan terakhir: ddinstagram (belum terverifikasi dari VM; lihat komentar di igDdinstagram).
+  try {
+    const { videoUrl } = await igDdinstagram(url);
+    const buf = await fetchBuffer(videoUrl, { Referer: 'https://www.ddinstagram.com/' });
+    if (buf.length > MAX_MB * 1024 * 1024) throw new Error('Video lebih dari 50MB.');
+    await sendVideoBuffer(sock, msg, jid, buf, '📸 Instagram');
+  } catch (e2) {
+    throw new Error(cleanError(e2, url));
+  }
 }
 
 async function cmdFacebook(sock, msg, jid, text) {
   const url = needUrl(sock, msg, jid, text, '.fb https://www.facebook.com/watch?v=xxxxx');
   if (!url) return;
-  await downloadAndSend(sock, msg, jid, url, 'video', '📘 Facebook');
+  try {
+    await downloadAndSend(sock, msg, jid, url, 'video', '📘 Facebook');
+    return;
+  } catch (e) {
+    if (/dibatasi audiens|butuh login|bersifat privat/i.test(e.message)) throw e;
+    console.error('[facebook] yt-dlp gagal, coba m.facebook.com:', e.message);
+  }
+  // Coba varian mobile — kadang lolos saat versi www diblokir.
+  try {
+    const mUrl = url.replace(/^https?:\/\/(www\.|web\.)?facebook\.com/i, 'https://m.facebook.com');
+    if (mUrl === url) throw new Error('varian mobile nggak berlaku untuk link ini');
+    await downloadAndSend(sock, msg, jid, mUrl, 'video', '📘 Facebook');
+  } catch (e2) {
+    let msg = cleanError(e2, url);
+    if (/\/share\//i.test(url)) msg += ' Link /share/ kadang nggak kebaca — buka dulu di browser, salin link /watch/ atau /videos/ yang muncul di address bar, lalu kirim itu.';
+    throw new Error(msg);
+  }
 }
 
 async function cmdTwitter(sock, msg, jid, text) {
   const url = needUrl(sock, msg, jid, text, '.twitter https://x.com/user/status/xxxxx');
   if (!url) return;
-  await downloadAndSend(sock, msg, jid, url, 'video', '🐦 Twitter/X');
+  try {
+    const tw = await twVxTwitter(url);
+    const caption = `🐦 ${tw.author ? tw.author + ' — ' : ''}${(tw.text || '').slice(0, 200)}`;
+    for (const med of tw.media.slice(0, 4)) {
+      const buf = await fetchBuffer(med.url);
+      if (med.type === 'video') await sendVideoBuffer(sock, msg, jid, buf, caption);
+      else await sock.sendMessage(jid, { image: buf, caption }, { quoted: msg });
+    }
+    return;
+  } catch (e) {
+    console.error('[twitter] vxtwitter gagal, coba yt-dlp:', e.message);
+  }
+  // Fallback: yt-dlp (sering timeout dari IP server, tapi kadang jalan).
+  try {
+    await downloadAndSend(sock, msg, jid, url, 'video', '🐦 Twitter/X');
+  } catch (e2) {
+    throw new Error(cleanError(e2, url));
+  }
 }
 
 // ---------- YouTube: link atau judul (mode: video / audio) ----------
@@ -311,30 +517,54 @@ async function cmdPlay(sock, msg, jid, text) {
   return cmdYoutube(sock, msg, jid, text, 'audio');
 }
 
-// ---------- Pinterest: video lewat yt-dlp, gambar lewat halaman pin ----------
+// ---------- Pinterest: widget API dulu, yt-dlp + og:image sebagai fallback ----------
 async function cmdPinterest(sock, msg, jid, text) {
   const url = needUrl(sock, msg, jid, text, '.pinterest https://pin.it/xxxxx');
   if (!url) return;
+  const { id, url: fullUrl } = await pinResolve(url);
+  if (id) {
+    try {
+      const pin = await pinWidget(id);
+      if (pin.isVideo && pin.videoUrl) {
+        try {
+          const buf = await fetchBuffer(pin.videoUrl);
+          await sendVideoBuffer(sock, msg, jid, buf, '📌 Pinterest');
+          return;
+        } catch (e) {
+          console.error('[pinterest] video widget gagal, coba yt-dlp:', e.message);
+        }
+      } else {
+        // Pin gambar: og:image (736x) lebih besar dari widget (564x).
+        try {
+          const img = await pinOgImage(fullUrl);
+          await sock.sendMessage(jid, { image: { url: img }, caption: '📌 Pinterest' }, { quoted: msg });
+          return;
+        } catch (e) {
+          if (pin.images.length) {
+            const best = pin.images[pin.images.length - 1];
+            await sock.sendMessage(jid, { image: { url: best }, caption: '📌 Pinterest' }, { quoted: msg });
+            return;
+          }
+          throw e;
+        }
+      }
+    } catch (e) {
+      console.error('[pinterest] widget API gagal:', e.message);
+    }
+  }
+  // Fallback: yt-dlp (video) lalu og:image (gambar).
   try {
-    await downloadAndSend(sock, msg, jid, url, 'video', '📌 Pinterest');
+    await downloadAndSend(sock, msg, jid, fullUrl, 'video', '📌 Pinterest');
     return;
   } catch (e) {
     // bukan video, coba ambil gambarnya
   }
-  const { data: html } = await axios.get(url, {
-    headers: { 'User-Agent': UA },
-    timeout: 20000,
-    maxRedirects: 5,
-  });
-  const m =
-    String(html).match(/<meta[^>]+property=["']og:image["'][^>]+content=["']([^"']+)["']/i) ||
-    String(html).match(/<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:image["']/i);
-  if (!m) throw new Error('Nggak nemu gambar atau video di link Pinterest itu.');
-  await sock.sendMessage(
-    jid,
-    { image: { url: m[1].replace(/&amp;/g, '&') }, caption: '📌 Pinterest' },
-    { quoted: msg }
-  );
+  try {
+    const img = await pinOgImage(fullUrl);
+    await sock.sendMessage(jid, { image: { url: img }, caption: '📌 Pinterest' }, { quoted: msg });
+  } catch (e) {
+    throw new Error(cleanError(e, fullUrl));
+  }
 }
 
 // .aio — kenali link otomatis lalu arahkan ke downloader yang sesuai
@@ -363,5 +593,6 @@ module.exports = {
   cmdYoutube,
   cmdPlay,
   cmdPinterest,
-  cmdTwitter, getTiktokMedia, fetchBuffer, resolveTiktokUrl };
-
+  cmdTwitter, getTiktokMedia, fetchBuffer, resolveTiktokUrl,
+  _test: { twVxTwitter, twParse, pinWidget, pinIdFrom, pinOgImage, igDdinstagram, cleanError, VIDEO_FMT, VIDEO_FMT_PROG } };
+      

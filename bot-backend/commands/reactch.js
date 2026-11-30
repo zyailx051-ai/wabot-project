@@ -242,10 +242,29 @@ async function cmdReactCh(sock, msg, jid, senderJid, argText) {
   // Hanya owner. (commandHandler sudah kasih react ⌛/✅/❌ ke pesan
   // perintah, jadi di sini jangan kirim react lagi.)
   if (!premium.isOwnerNumber(sock, senderJid)) {
+    // DIAGNOSA: tampilkan apa yang sebenarnya dilihat bot, supaya ketahuan
+    // salahnya di mana — nomor pengirim tidak dikenali (@lid), atau
+    // OWNER_NUMBER belum kebaca bot (nama variable salah / belum redeploy).
+    // Nilai OWNER_NUMBER TIDAK ditampilkan utuh, cuma 4 digit awal + 2 akhir.
+    const seenPhone = premium.phoneFromJid(senderJid) || premium.normalizePhone(senderJid) || '-';
+    const ownerRaw = String(process.env.OWNER_NUMBER || process.env.BOT_OWNER || '').trim();
+    const ownerPhone = ownerRaw ? premium.normalizePhone(ownerRaw) : null;
+    const mask = (p) => (p && p.length > 6 ? p.slice(0, 4) + '****' + p.slice(-2) : (p || '-'));
+    const botPhone = (sock && sock.user)
+      ? (premium.phoneFromJid(sock.user.id) || premium.normalizePhone(sock.user.id) || '-')
+      : '-';
     return reply(
       '⛔ *Perintah ini khusus owner bot.*\n\n' +
-      '.reactch hanya boleh dipakai pemilik bot, karena reaction dikirim atas nama akun bot.\n' +
-      'Owner: isi OWNER_NUMBER di Railway → Variables dengan nomor WhatsApp kamu.'
+      '.reactch hanya boleh dipakai pemilik bot.\n\n' +
+      '🔍 *Diagnosa:*\n' +
+      `• Bot melihat pengirim sebagai: ${senderJid}\n` +
+      `• Nomor pengirim yang dikenali bot: ${seenPhone}\n` +
+      `• Nomor akun bot: ${botPhone}\n` +
+      `• OWNER_NUMBER terisi di Railway: ${ownerRaw ? 'ya (' + mask(ownerPhone) + ')' : 'TIDAK'}\n\n` +
+      'Artinya:\n' +
+      '• Kalau "nomor pengirim" di atas kosong / beda dari nomormu → bot tidak mengenali nomormu (pengirim kebaca @lid, bukan nomor HP).\n' +
+      '• Kalau OWNER_NUMBER "TIDAK" → variable belum kebaca bot: cek nama variable harus persis OWNER_NUMBER, dan pastikan Railway sudah selesai redeploy.\n\n' +
+      'Screenshot pesan ini dan kirim ke Muse.'
     );
   }
 
@@ -330,3 +349,4 @@ module.exports = {
   HELP_TEXT,
   DEFAULT_EMOJI,
 };
+             

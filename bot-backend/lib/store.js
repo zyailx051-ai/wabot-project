@@ -3,6 +3,25 @@ const path = require('path');
 
 const FILE = path.join(__dirname, '..', 'data', 'groupSettings.json');
 
+// SATU sumber default untuk SEMUA setting per grup. Dipakai oleh
+// getGroupSettings, setGroupSetting, dan addWarn supaya key-nya tidak
+// pernah "hilang" hanya karena grup itu pertama kali dibuat lewat
+// fitur lain (inilah salah satu penyebab antilink/antitagsw dulu
+// seolah-olah tidak aktif: default lama cuma berisi antilink+welcome).
+const DEFAULT_GROUP = {
+  antilink: false,
+  antilinkWarn: false,
+  antitagsw: false,
+  antitagswWarn: false,
+  welcome: false,
+  welcomeText: null,
+  goodbye: false,
+  antikudeta: false,
+  antikudetaWL: [],
+  chatai: false,
+  warns: {},
+};
+
 function load() {
   try {
     if (!fs.existsSync(FILE)) return {};
@@ -20,12 +39,15 @@ function save(data) {
 
 function getGroupSettings(jid) {
   const data = load();
-  return data[jid] || { antilink: false, welcome: false, welcomeText: null };
+  // Selalu gabungkan dengan default, jadi key baru (mis. antitagsw)
+  // tetap terbaca walau grup lama sudah tersimpan sebelum key itu ada.
+  return { ...DEFAULT_GROUP, ...(data[jid] || {}) };
 }
 
 function setGroupSetting(jid, key, value) {
   const data = load();
-  if (!data[jid]) data[jid] = { antilink: false, welcome: false };
+  if (!data[jid]) data[jid] = { ...DEFAULT_GROUP };
+  else data[jid] = { ...DEFAULT_GROUP, ...data[jid] };
   data[jid][key] = value;
   save(data);
 }
@@ -33,7 +55,8 @@ function setGroupSetting(jid, key, value) {
 // Hitung peringatan per orang per fitur (mis. kind = 'antilink').
 function addWarn(jid, kind, user) {
   const data = load();
-  if (!data[jid]) data[jid] = { antilink: false, welcome: false };
+  if (!data[jid]) data[jid] = { ...DEFAULT_GROUP };
+  else data[jid] = { ...DEFAULT_GROUP, ...data[jid] };
   if (!data[jid].warns) data[jid].warns = {};
   const k = `${kind}:${user}`;
   data[jid].warns[k] = (data[jid].warns[k] || 0) + 1;
@@ -49,5 +72,4 @@ function resetWarn(jid, kind, user) {
   }
 }
 
-module.exports = { getGroupSettings, setGroupSetting, addWarn, resetWarn };
-                       
+module.exports = { getGroupSettings, setGroupSetting, addWarn, resetWarn, DEFAULT_GROUP };

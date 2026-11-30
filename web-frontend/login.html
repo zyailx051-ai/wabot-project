@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Masuk — WaBot</title>
+<meta name="description" content="Masuk atau daftar akun WaBot untuk membuka beranda dan dashboard bot.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0b110f;--panel:#111b17;--line:#22322b;--tx:#e9f2ed;--mu:#8fa69a;--ac:#3ddc97;--acd:#06241a;--warn:#f2b84b;--bad:#ef6a6a;--gold:#d4aa5c;--r:14px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.6 "DM Sans",system-ui,sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+h1,h2{font-family:"Bricolage Grotesque","DM Sans",sans-serif;line-height:1.1;margin:0}
+.wrap{max-width:460px;margin:0 auto;padding:0 20px}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.top{display:flex;justify-content:space-between;align-items:center;padding:18px 0}
+.logo{font-family:"Bricolage Grotesque";font-weight:800;font-size:20px}
+.logo i{color:var(--ac);font-style:normal}
+.hidden{display:none!important}
+.hero{padding:30px 0 10px;text-align:center}
+.hero h1{font-size:clamp(40px,11vw,56px);font-weight:800;letter-spacing:-.03em}
+.hero p{color:var(--mu);margin:12px auto 0;max-width:38ch}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:24px;margin:18px 0}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:#0b130f;border:1px solid var(--line);border-radius:12px;padding:4px;margin-bottom:18px}
+.seg button{border:0;background:none;border-radius:9px;padding:11px;cursor:pointer;color:var(--mu);font-weight:500}
+.seg button[aria-pressed=true]{background:var(--ac);color:var(--acd);font-weight:700}
+label{display:block;font-size:14px;color:var(--mu);margin:14px 0 6px}
+input[type=text],input[type=email],input[type=password]{width:100%;background:#0b130f;border:1px solid var(--line);border-radius:12px;padding:13px 14px;font-size:16px;outline:0}
+input:focus{border-color:var(--ac)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:999px;padding:14px 26px;font-weight:700;cursor:pointer;background:var(--ac);color:var(--acd);width:100%;margin-top:18px}
+.btn.gold{background:linear-gradient(90deg,var(--gold),#b88a3c);color:#1a1204}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.err{color:var(--bad);font-size:14px;margin:10px 0 0}
+.ok{color:var(--ac);font-size:14px;margin:10px 0 0}
+.note{color:var(--mu);font-size:13px;margin:14px 0 0;text-align:center}
+.note a{color:var(--ac)}
+footer{padding:30px 0 40px;color:var(--mu);font-size:14px;text-align:center}
+</style>
+<script>
+// Guard: kalau sudah login, langsung ke tujuan (dashboard / ?next=).
+// Script ini jalan sebelum halaman sempat tampil penuh.
+(function () {
+  try {
+    var s = JSON.parse(localStorage.getItem("wabot_session") || "null");
+    if (s && s.email) {
+      var next = new URLSearchParams(location.search).get("next") || "dashboard.html";
+      location.replace(next);
+    }
+  } catch (e) {}
+})();
+</script>
+</head>
+<body>
+<main class="wrap">
+  <div class="top"><div class="logo">wa<i>bot</i></div><a href="index.html?guest=1" style="color:var(--mu);font-size:14px;text-decoration:none">Lihat sebagai tamu →</a></div>
+
+  <section class="hero">
+    <h1>Selamat datang</h1>
+    <p>Masuk untuk membuka beranda dan dashboard WaBot. Belum punya akun? Daftar dulu, gratis.</p>
+  </section>
+
+  <section class="card">
+    <div class="seg" role="group" aria-label="Mode">
+      <button type="button" id="tabLogin" aria-pressed="true">Masuk</button>
+      <button type="button" id="tabRegister" aria-pressed="false">Daftar</button>
+    </div>
+
+    <!-- MASUK -->
+    <div id="viewLogin">
+      <label for="lEmail">Email</label>
+      <input type="email" id="lEmail" placeholder="nama@gmail.com" autocomplete="email">
+      <label for="lPass">Password</label>
+      <input type="password" id="lPass" placeholder="Password kamu" autocomplete="current-password">
+      <p class="err hidden" id="lErr"></p>
+      <p class="ok hidden" id="lOk"></p>
+      <button class="btn" id="btnLogin">Masuk</button>
+    </div>
+
+    <!-- DAFTAR -->
+    <div id="viewRegister" class="hidden">
+      <label for="rName">Nama pengguna</label>
+      <input type="text" id="rName" maxlength="50" placeholder="Nama kamu" autocomplete="username">
+      <label for="rEmail">Email</label>
+      <input type="email" id="rEmail" placeholder="nama@gmail.com" autocomplete="email">
+      <label for="rPass">Buat password</label>
+      <input type="password" id="rPass" placeholder="Minimal 6 karakter" autocomplete="new-password">
+      <label for="rPass2">Ulangi password</label>
+      <input type="password" id="rPass2" placeholder="Tulis ulang password" autocomplete="new-password">
+      <p class="err hidden" id="rErr"></p>
+      <button class="btn gold" id="btnRegister">Buat Akun</button>
+      <p class="note">Akun tersimpan di browser ini. Kalau ganti HP / browser, daftar lagi.</p>
+    </div>
+  </section>
+
+  <footer>WaBot · Akun ini hanya tersimpan di browser kamu, bukan di server.</footer>
+</main>
+
+<script>
+// ============================================================================
+// LOGIN / DAFTAR WaBot — penyimpanan LOKAL (localStorage), bukan akun server.
+//   wabot_users   : [{ name, email, passHash }]  (password HANYA hash SHA-256,
+//                    tidak pernah disimpan mentah)
+//   wabot_session : { name, email, loggedInAt }
+// Batasan jujur: akun ini per browser / per perangkat. Ganti HP atau browser
+// harus daftar lagi. Akun server asli lintas device butuh backend + database
+// dan belum dibuat.
+// ============================================================================
+const $ = (id) => document.getElementById(id);
+const USERS_KEY = "wabot_users";
+const SESSION_KEY = "wabot_session";
+
+function getUsers() {
+  try { const u = JSON.parse(localStorage.getItem(USERS_KEY) || "[]"); return Array.isArray(u) ? u : []; }
+  catch (e) { return []; }
+}
+function saveUsers(u) { localStorage.setItem(USERS_KEY, JSON.stringify(u)); }
+function getSession() {
+  try { return JSON.parse(localStorage.getItem(SESSION_KEY) || "null"); }
+  catch (e) { return null; }
+}
+function setSession(name, email) {
+  localStorage.setItem(SESSION_KEY, JSON.stringify({ name, email, loggedInAt: new Date().toISOString() }));
+}
+function showErr(id, msg) { const el = $(id); el.textContent = msg || ""; el.classList.toggle("hidden", !msg); }
+function showOk(id, msg) { const el = $(id); el.textContent = msg || ""; el.classList.toggle("hidden", !msg); }
+
+// Hash SHA-256 via crypto.subtle. Kalau tidak tersedia (konteks tidak aman),
+// pakai hash sederhana sebagai fallback supaya fitur tetap jalan.
+async function hashPassword(pw) {
+  try {
+    if (window.crypto && crypto.subtle) {
+      const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(pw));
+      return "sha256:" + Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, "0")).join("");
+    }
+  } catch (e) {}
+  let h = 5381;
+  for (let i = 0; i < pw.length; i++) h = ((h << 5) + h + pw.charCodeAt(i)) >>> 0;
+  return "fnv:" + h.toString(16) + ":" + pw.length;
+}
+
+function setMode(mode) {
+  const login = mode === "login";
+  $("tabLogin").setAttribute("aria-pressed", login);
+  $("tabRegister").setAttribute("aria-pressed", !login);
+  $("viewLogin").classList.toggle("hidden", !login);
+  $("viewRegister").classList.toggle("hidden", login);
+}
+$("tabLogin").onclick = () => setMode("login");
+$("tabRegister").onclick = () => setMode("register");
+
+function goNext() {
+  const next = new URLSearchParams(location.search).get("next") || "dashboard.html";
+  location.replace(next);
+}
+
+$("btnRegister").onclick = async () => {
+  showErr("rErr", "");
+  const name = $("rName").value.trim();
+  const email = $("rEmail").value.trim().toLowerCase();
+  const pass = $("rPass").value;
+  const pass2 = $("rPass2").value;
+  if (!name) return showErr("rErr", "Nama pengguna wajib diisi.");
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return showErr("rErr", "Email tidak valid. Contoh: nama@gmail.com");
+  if (pass.length < 6) return showErr("rErr", "Password minimal 6 karakter.");
+  if (pass !== pass2) return showErr("rErr", "Konfirmasi password tidak sama dengan password.");
+  const users = getUsers();
+  if (users.some((u) => u.email === email)) return showErr("rErr", "Email ini sudah terdaftar. Coba masuk lewat tab Masuk.");
+  $("btnRegister").disabled = true; $("btnRegister").textContent = "Membuat akun…";
+  const passHash = await hashPassword(pass);
+  users.push({ name, email, passHash });
+  saveUsers(users);
+  $("btnRegister").disabled = false; $("btnRegister").textContent = "Buat Akun";
+  // Setelah daftar berhasil, arahkan ke form login dengan email terisi.
+  setMode("login");
+  $("lEmail").value = email;
+  $("lPass").value = "";
+  showOk("lOk", "Akun dibuat, sekarang login pakai email dan password yang baru kamu buat.");
+  $("lPass").focus();
+};
+
+async function doLogin() {
+  showErr("lErr", ""); showOk("lOk", "");
+  const email = $("lEmail").value.trim().toLowerCase();
+  const pass = $("lPass").value;
+  if (!email || !pass) return showErr("lErr", "Email dan password wajib diisi.");
+  const user = getUsers().find((u) => u.email === email);
+  if (!user) return showErr("lErr", "Email ini belum terdaftar. Daftar dulu lewat tab Daftar.");
+  const passHash = await hashPassword(pass);
+  if (passHash !== user.passHash) return showErr("lErr", "Password salah. Coba lagi, atau daftar akun baru kalau lupa.");
+  setSession(user.name, user.email);
+  goNext();
+}
+$("btnLogin").onclick = doLogin;
+$("lPass").onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); doLogin(); } };
+$("rPass2").onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); $("btnRegister").click(); } };
+
+// Prefill email dari ?email=... (misalnya setelah daftar dari halaman lain).
+try {
+  const pre = new URLSearchParams(location.search).get("email");
+  if (pre) $("lEmail").value = pre;
+} catch (e) {}
+</script>
+</body>
+  </html>
+    

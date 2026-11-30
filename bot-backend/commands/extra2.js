@@ -38,7 +38,7 @@ function normLahelu(data, direct) {
 
 async function cmdLahelu(sock, msg, jid, text) {
   const q = (text || '').trim();
-  if (!q) return sock.sendMessage(jid, { text: '😹 *.lahelu <kata kunci>*\nContoh: *.lahelu kucing*\nBot mencari meme di Lahelu dan mengirim 3 hasil teratas.' }, { quoted: msg });
+  if (!q) return sock.sendMessage(jid, { text: '😹 *.lahelu <kata kunci>*\nContoh: *.lahelu kucing*\nBot mencari meme di Lahelu dan mengirim 3 hasil acak.' }, { quoted: msg });
   let items = [];
   const notes = [];
   try {
@@ -54,6 +54,16 @@ async function cmdLahelu(sock, msg, jid, text) {
     } catch (e) { notes.push('Lahelu: ' + (e.response?.status ? 'HTTP ' + e.response.status : e.message)); }
   }
   if (!items.length) return sock.sendMessage(jid, { text: `😕 Meme "${q}" tidak ketemu.\n` + notes.map((n) => '• ' + n).join('\n') }, { quoted: msg });
+
+  // Acak + buang duplikat: API selalu mengembalikan urutan yang sama,
+  // jadi tanpa acak `.lahelu kucing` selalu mengirim 3 foto yang sama.
+  const seenUrl = new Set();
+  const uniq = items.filter((it) => it.url && !seenUrl.has(it.url) && seenUrl.add(it.url));
+  for (let i = uniq.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [uniq[i], uniq[j]] = [uniq[j], uniq[i]];
+  }
+  items = uniq;
 
   let sent = 0;
   for (const it of items) {
@@ -294,4 +304,5 @@ async function cmdAmVerif(sock, msg, jid, senderJid, text) {
 }
 
 module.exports = { cmdLahelu, cmdLirik, cmdAmSend, cmdAmVerif, cmdBeliPremium, cmdCekPremium };
+
                             

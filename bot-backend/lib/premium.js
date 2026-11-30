@@ -13,14 +13,37 @@ const path = require('path');
 
 const FILE = path.join(__dirname, '..', 'data', 'premium.json');
 
-// Paket satu-satunya untuk sekarang. Owner tinggal ubah angka di sini.
-const PLAN = {
-  id: 'biasa',
-  name: 'Paket Biasa',
-  price: Number(process.env.PREMIUM_PRICE || 2000),
-  currency: 'IDR',
-  days: Number(process.env.PREMIUM_DAYS || 30),
-};
+// Paket yang dijual. Harga/hari dibaca dari env supaya owner bisa ubah
+// tanpa edit kode; samakan dengan web-frontend/config.js (WABOT_CONFIG.PLANS).
+// PENTING: harga Paket Standar Rp 5.000 di bawah ini adalah ASUMSI.
+// Owner WAJIB ganti (env PREMIUM_STANDAR_PRICE) kalau harga sebenarnya beda.
+const PLANS = [
+  {
+    id: 'biasa',
+    name: 'Paket Biasa',
+    price: Number(process.env.PREMIUM_PRICE || 2000),
+    currency: 'IDR',
+    days: Number(process.env.PREMIUM_DAYS || 30),
+  },
+  {
+    id: 'standar',
+    name: 'Paket Standar',
+    price: Number(process.env.PREMIUM_STANDAR_PRICE || 5000), // ASUMSI — ganti kalau beda
+    currency: 'IDR',
+    days: Number(process.env.PREMIUM_STANDAR_DAYS || 30),
+  },
+];
+
+// Paket default / kompatibilitas: kode lama (gate AM, .belipremium,
+// .cekpremium, endpoint /api/premium/config) memakai PLAN = Paket Biasa.
+const PLAN = PLANS[0];
+
+// Cari paket berdasarkan id. Return objek paket, atau null kalau tidak dikenal.
+function getPlan(id) {
+  const key = String(id || '').toLowerCase().trim();
+  if (!key) return null;
+  return PLANS.find((p) => p.id === key) || null;
+}
 
 // Info bayar — owner WAJIB ganti dengan QRIS / nomor sendiri.
 // Bisa juga diisi lewat env PREMIUM_QRIS_TEXT / PREMIUM_DANA / PREMIUM_GOPAY.
@@ -94,7 +117,12 @@ function getPremiumInfo(jidOrPhone) {
   if (!rec) return null;
   const expiresAt = new Date(rec.expiresAt).getTime();
   const active = Number.isFinite(expiresAt) && expiresAt > Date.now();
-  return { ...rec, phone, active, expired: !active, daysLeft: active ? Math.ceil((expiresAt - Date.now()) / 86400000) : 0 };
+  return {
+    ...rec,
+    plan: rec.plan || PLAN.id,
+    planName: rec.planName || PLAN.name,
+    phone, active, expired: !active, daysLeft: active ? Math.ceil((expiresAt - Date.now()) / 86400000) : 0,
+  };
 }
 
 function isPremium(jidOrPhone) {
@@ -130,13 +158,17 @@ function isOwnerNumber(sock, senderJid) {
 }
 
 // Buat order beli (status pending). Dipanggil endpoint POST /api/premium/buy.
-function createOrder({ name, phone, email, method }) {
+// plan: id paket ('biasa' / 'standar'). Kalau tidak diisi, default 'biasa'.
+// Kalau plan tidak dikenal, lempar error — jangan diam-diam pakai paket lain.
+function createOrder({ name, phone, email, method, plan }) {
   const p = normalizePhone(phone);
   if (!p) throw new Error('Nomor WhatsApp tidak valid.');
   if (!name || !String(name).trim()) throw new Error('Nama wajib diisi.');
   if (!EMAIL_RE.test(String(email || '').trim().toLowerCase())) throw new Error('Email tidak valid.');
   const m = String(method || '').toLowerCase();
   if (!['qris', 'dana', 'gopay'].includes(m)) throw new Error('Metode bayar harus QRIS, DANA, atau GoPay.');
+  const planObj = plan ? getPlan(plan) : PLAN;
+  if (!planObj) throw new Error('Paket tidak dikenal: ' + String(plan) + '. Pilih Paket Biasa atau Paket Standar.');
   const data = loadAll();
   const orderId = makeOrderId();
   const order = {
@@ -144,9 +176,10 @@ function createOrder({ name, phone, email, method }) {
     name: String(name).trim(),
     phone: p,
     email: String(email).trim().toLowerCase(),
-    plan: PLAN.id,
-    planName: PLAN.name,
-    price: PLAN.price,
+    plan: planObj.id,
+    planName: planObj.name,
+    price: planObj.price,
+    days: planObj.days,
     method: m,
     status: 'pending',
     createdAt: new Date().toISOString(),
@@ -175,7 +208,10 @@ function activatePremium({ orderId, phone, name, email, method, days }) {
   }
   const p = normalizePhone(order ? order.phone : phone);
   if (!p) throw new Error('Nomor WhatsApp tidak valid.');
-  const d = Number(days || (order ? PLAN.days : PLAN.days)) || PLAN.days;
+  // Paket diambil dari order (yang dibuat saat beli). Kalau order lama
+  // belum punya plan (dibuat sebelum ada banyak paket), pakai Paket Biasa.
+  const planObj = (order && getPlan(order.plan)) || PLAN;
+  const d = Number(days || (order && order.days) || planObj.days) || planObj.days;
   const now = Date.now();
   const prev = data.users[p];
   const prevExp = prev ? new Date(prev.expiresAt).getTime() : 0;
@@ -184,9 +220,9 @@ function activatePremium({ orderId, phone, name, email, method, days }) {
     phone: p,
     name: (order && order.name) || name || (prev && prev.name) || '',
     email: ((order && order.email) || email || (prev && prev.email) || '').toLowerCase(),
-    plan: PLAN.id,
-    planName: PLAN.name,
-    price: (order && order.price) || PLAN.price,
+    plan: planObj.id,
+    planName: planObj.name,
+    price: (order && order.price) || planObj.price,
     orderId: (order && order.orderId) || orderId || makeOrderId(),
     method: (order && order.method) || method || '',
     purchasedAt: new Date(now).toISOString(),
@@ -214,6 +250,8 @@ function formatTanggal(iso) {
 
 module.exports = {
   PLAN,
+  PLANS,
+  getPlan,
   PAYMENT,
   EMAIL_RE,
   normalizePhone,
@@ -227,4 +265,4 @@ module.exports = {
   formatRupiah,
   formatTanggal,
 };
-  
+    

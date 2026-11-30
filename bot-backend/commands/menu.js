@@ -24,7 +24,8 @@ const SECTIONS = [
     [`${P}bratvid2 <teks>`, 'Brat animasi v2'],
     [`${P}smeme atas|bawah`, 'meme di atas foto'],
     [`${P}saudio`, 'video jadi stiker bersuara'],
-    [`${P}stickertiktok <link>`, 'stiker dari komentar TikTok'],
+    [`${P}stcktiktok <link>`, 'stiker dari komentar TikTok'],
+    [`${P}stickertiktok <link>`, 'alias: stiker dari komentar TikTok'],
   ]],
   ['🏮 GAMBAR & MEME', [
     [`${P}iqc <teks>`, 'chat iPhone palsu'],
@@ -148,4 +149,4 @@ module.exports = {
   handlePollVotes: async () => {},
   remember: () => {},
 };
-  
+                                            

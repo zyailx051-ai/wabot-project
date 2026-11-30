@@ -13,6 +13,7 @@ const qrcode = require('qrcode');
 const path = require('path');
 const fs = require('fs');
 const { handleGroupParticipantsUpdate } = require('../commands/group');
+const { getGroupStatusMentionTarget, isStatusMention } = require('../commands/antitagsw');
 const stats = require('./stats');
 const { getGroupSettings } = require('./store');
 const aiCmd = require('../commands/ai');
@@ -282,7 +283,22 @@ async function startConnection(io, handleMessage) {
         for (const msg of m.messages || []) {
           if (!msg || !msg.message) continue;
           lidmap.learnFromKey(msg.key);
-          if (msg.key.remoteJid === 'status@broadcast') continue;
+          // JANGAN buang semua status@broadcast mentah-mentah (BUG LAMA):
+          // notifikasi "grup di-tag di status" sering datang lewat jalur
+          // ini, dengan grup tujuan di dalam isi pesan. Kalau menyebut
+          // grup, alihkan ke grup itu supaya antitagsw bisa bekerja.
+          // Status biasa (bukan tag grup) tetap dibuang seperti dulu.
+          if (msg.key.remoteJid === 'status@broadcast') {
+            const targetGroup = getGroupStatusMentionTarget(msg.message);
+            if (targetGroup && isStatusMention(msg.message)) {
+              log('[antitagsw] tag status diteruskan ke grup', targetGroup);
+              msg.key.remoteJid = targetGroup;
+              // participant = si pembuat status; kalau kosong, isi dari key.
+              if (!msg.key.participant) msg.key.participant = msg.key.participantPn || msg.key.participantAlt || null;
+            } else {
+              continue;
+            }
+          }
           if (messageAgeSeconds(msg) > 60) continue;
 
           if (msg.key.fromMe) {
@@ -394,4 +410,4 @@ return {
 }
 
 module.exports = { createConn };
-  
+                                               

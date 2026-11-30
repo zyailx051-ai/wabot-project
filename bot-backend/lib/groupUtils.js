@@ -24,6 +24,22 @@ function botIsAdmin(sock, meta) {
   return ids.some((id) => isAdminOf(meta, id));
 }
 
+// Apakah jid ini nomor bot sendiri (cocok walau bentuk @lid / @s.whatsapp.net berbeda).
+function isBotJid(sock, jid) {
+  const u = userPart(jid);
+  if (!u) return false;
+  return [sock.user?.id, sock.user?.lid].filter(Boolean).some((id) => userPart(id) === u);
+}
+
+// Apakah jid ini pemilik grup (owner / superadmin). Pemilik selalu kebal moderasi.
+function isOwnerOf(meta, jid) {
+  const u = userPart(jid);
+  if (!u) return false;
+  if ([meta.owner, meta.ownerPn].filter(Boolean).some((o) => userPart(o) === u)) return true;
+  const p = findParticipant(meta, jid);
+  return p?.admin === 'superadmin';
+}
+
 // Membaca argumen seperti "on", "off", "on --warn".
 // HP sering mengubah "--" jadi "—", jadi itu ikut dikenali.
 function parseToggle(argText) {
@@ -33,5 +49,5 @@ function parseToggle(argText) {
   return { mode, warn };
 }
 
-module.exports = { userPart, findParticipant, isAdminOf, botIsAdmin, parseToggle };
-          
+module.exports = { userPart, findParticipant, isAdminOf, botIsAdmin, parseToggle, isBotJid, isOwnerOf };
+                                        

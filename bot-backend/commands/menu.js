@@ -77,9 +77,11 @@ const SECTIONS = [
     [`${P}foto jadi <gaya>`, 'foto jadi anime/kartun/3d/sketsa/hitam putih'],
     [`${P}hapus bg`, 'hapus background foto'],
   ]],
-  ['💎 AM PREMIUM', [
-    [`${P}amsend <email>`, 'kirim permintaan aktivasi'],
-    [`${P}amverif <email> <link>`, 'verifikasi pakai link email'],
+  ['💎 AM PREMIUM 💎', [
+    [`${P}amsend <email>`, 'kirim permintaan aktivasi (Premium)'],
+    [`${P}amverif <email> <link>`, 'verifikasi pakai link email (Premium)'],
+    [`${P}belipremium`, 'beli Premium Rp 2.000 / 30 hari'],
+    [`${P}cekpremium`, 'cek status Premium kamu'],
   ]],
   ['🎮 GAME', [
     [`${P}uno help`, 'UNO bareng grup'],
@@ -143,4 +145,4 @@ module.exports = {
   handlePollVotes: async () => {},
   remember: () => {},
 };
-     
+    

@@ -23,6 +23,7 @@ const antikudeta = require('../commands/antikudeta');
 const aiimage = require('../commands/aiimage');
 const quiz = require('../commands/quiz');
 const sambung = require('../commands/sambung');
+const reactch = require('../commands/reactch');
 
 const PREFIX = process.env.BOT_PREFIX || '.';
 
@@ -190,6 +191,7 @@ async function handleMessage(sock, msg, io) {
     setdeskripsi: () => group.cmdSetDeskripsi(sock, msg, jid, senderJid, argText),
     swgc: () => group.cmdSwgc(sock, msg, jid, senderJid, argText),
     uno: () => uno.cmdUno(sock, msg, jid, senderJid, argText),
+    reactch: () => reactch.cmdReactCh(sock, msg, jid, senderJid, argText),
     groupopen: () => group.cmdGroupOpenClose(sock, msg, jid, senderJid, 'open'),
     groupclose: () => group.cmdGroupOpenClose(sock, msg, jid, senderJid, 'close'),
   };
@@ -211,4 +213,4 @@ async function handleMessage(sock, msg, io) {
 }
 
 module.exports = { handleMessage };
-    
+                                         

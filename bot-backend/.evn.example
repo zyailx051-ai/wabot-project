@@ -1,0 +1,12 @@
+PORT=3000
+BOT_NAME=MyBot
+BOT_PREFIX=.
+FRONTEND_URL=https://nama-project-kamu.vercel.app
+# Premium AM (Paket Biasa Rp 2.000 / 30 hari)
+# PREMIUM_PRICE=2000
+# PREMIUM_DAYS=30
+# PREMIUM_WEB_URL=https://nama-project-kamu.vercel.app/premium.html
+# OWNER_NUMBER=628123456789
+# PREMIUM_QRIS_TEXT=QRIS - Nama Toko Kamu
+# PREMIUM_DANA=08xxxxxxxxxx
+# PREMIUM_GOPAY=08xxxxxxxxxx

@@ -4,10 +4,21 @@ const { downloadQuotedOrDirectMedia } = require('../lib/helpers');
 
 const NEXA = process.env.NEXA_BASE_URL || 'https://api.nexadev.my.id';
 
+// Key Nexa — JANGAN hardcode key asli di file ini kalau repo GitHub publik.
+// Isi di Railway → Variables. Key yang sama dipakai fitur Nexa lain:
+// NEXA_KEY dulu, lalu AMPREM_KEY (fitur AM), lalu RCH_KEY (fitur .reactch),
+// jadi kalau salah satu sudah diisi, wink/remini ikut jalan.
+const NEXA_KEY = () => process.env.NEXA_KEY || process.env.AMPREM_KEY || process.env.RCH_KEY || process.env.WINK_KEY || '';
+
 // Daftar endpoint Nexa per fitur. Dicoba berurutan sampai ada yang berhasil.
 // Bisa ditimpa lewat env, contoh: NEXA_PATH_ANIME=/api/toanime,/ai/anime
+// Pakai trailing slash (/api/wink/) karena server Nexa me-redirect
+// /api/wink -> /api/wink/ (301); langsung ke bentuk akhirnya lebih aman.
 const PATHS = {
-  wink: ['/api/wink'], // terverifikasi: GET /api/wink?url=<link foto> -> { resultUrl }
+  // BUG LAMA: .remini selama ini memanggil endpoint /api/wink juga,
+  // karena cmdWinkApi selalu viaNexa('wink'). Sekarang dipisah:
+  wink: ['/api/wink/'], // GET /api/wink/?key=KEY&url=<link foto> -> { resultUrl } / gambar langsung
+  remini: ['/api/remini/'], // GET /api/remini/?key=KEY&url=<link foto>
   anime: ['/api/toanime', '/ai/toanime', '/api/ai/toanime', '/api/imgtoanime', '/api/anime'],
   kartun: ['/api/tocartoon', '/api/cartoon', '/ai/cartoon', '/api/tokartun'],
   tiga_d: ['/api/to3d', '/api/pixar', '/api/3d', '/ai/pixar', '/api/topixar'],
@@ -72,31 +83,44 @@ async function uploadImage(buffer) {
 
 // ---------- panggil API Nexa ----------
 function findUrl(data) {
-  const cands = [data?.resultUrl, data?.result, data?.url, data?.data?.url, data?.data?.rawUrl, data?.data?.result, data?.image, data?.output, data?.result?.url, data?.data?.image];
+  if (typeof data === 'string' && /^https?:\/\//.test(data)) return data;
+  const cands = [data?.resultUrl, data?.result, data?.url, data?.data?.url, data?.data?.rawUrl, data?.data?.result, data?.data, data?.image, data?.output, data?.result?.url, data?.data?.image];
   return cands.find((c) => typeof c === 'string' && /^https?:\/\//.test(c));
 }
 
 async function callNexa(paths, imageUrl) {
   const errs = [];
+  const key = NEXA_KEY();
   for (const p of paths) {
     try {
-      const res = await axios.get(NEXA + p, { params: { url: imageUrl }, timeout: 120000, responseType: 'arraybuffer', maxRedirects: 5, validateStatus: () => true });
+      // BUG LAMA: key Nexa TIDAK PERNAH dikirim (params cuma { url }),
+      // padahal endpoint Nexa butuh ?key=. Sekarang key ikut dikirim
+      // kalau ada di env (NEXA_KEY / AMPREM_KEY / RCH_KEY).
+      const params = { url: imageUrl };
+      if (key) params.key = key;
+      const res = await axios.get(NEXA + p, { params, timeout: 120000, responseType: 'arraybuffer', maxRedirects: 5, validateStatus: () => true, headers: { 'User-Agent': 'Mozilla/5.0' } });
       const ct = String(res.headers['content-type'] || '');
       if (res.status === 200 && ct.startsWith('image/')) return Buffer.from(res.data);
       let json = null;
       try { json = JSON.parse(Buffer.from(res.data).toString('utf8')); } catch (e) { /* bukan json */ }
+      // API Nexa kalau gagal balas JSON { status: false, statusCode: 502,
+      // message: "Gagal terhubung." } — itu jawaban server Nexa-nya sendiri
+      // (upstream-nya lagi tidak bisa dihubungi), bukan salah bot.
+      // Simpan pesannya supaya bot bisa bilang jelas ke user, bukan
+      // cuma "API-nya nggak merespons".
+      const apiMsg = json && (json.message || json.msg) ? String(json.message || json.msg) : '';
       const u = json && json.status !== false ? findUrl(json) : null;
       if (res.status === 200 && u) {
         const img = await axios.get(u, { responseType: 'arraybuffer', timeout: 90000, headers: { 'User-Agent': 'Mozilla/5.0' } });
         return Buffer.from(img.data);
       }
-      errs.push(`${p}: HTTP ${res.status} ${json ? JSON.stringify(json).slice(0, 80) : ct}`);
+      errs.push(`${p}: HTTP ${res.status}${apiMsg ? ' — ' + apiMsg : ''}${json && !apiMsg ? ' ' + JSON.stringify(json).slice(0, 80) : ''}${ct && !json ? ' ' + ct : ''}`);
     } catch (e) {
       errs.push(`${p}: ${e.message}`);
     }
   }
   console.error('[aiimage] semua endpoint gagal:', errs.join(' || '));
-  throw new Error('API-nya nggak merespons / endpoint belum cocok. Detail ada di log Railway [aiimage].');
+  throw new Error('API Nexa gagal: ' + errs.join(' | ') + (key ? '' : ' (NEXA_KEY belum diisi di Railway)'));
 }
 
 async function getImage(msg) {
@@ -195,25 +219,30 @@ async function cmdRemoveBg(sock, msg, jid) {
   await sock.sendMessage(jid, { sticker }, { quoted: msg });
 }
 
-// .wink / .remini : foto -> API Wink (HD 4x). Video -> mode lama.
+// .wink / .remini : foto -> API Nexa (wink = /api/wink/, remini = /api/remini/).
+// Video -> mode lama (enhance.js, lokal).
 async function cmdWinkApi(sock, msg, jid, argText, enhance, isRemini) {
   const media = await downloadQuotedOrDirectMedia(msg);
   if (media && media.type === 'videoMessage') return enhance.cmdWink(sock, msg, jid, argText);
   if (!media || media.type !== 'imageMessage') {
     return sock.sendMessage(jid, { text: 'Kirim/reply *foto* dengan caption *.wink* atau *.remini* (video: *.wink hd|2k|4k*)' }, { quoted: msg });
   }
-  await sock.sendMessage(jid, { text: '⏳ Lagi di-HD-in pakai AI Wink, tunggu sebentar...' }, { quoted: msg });
+  const fitur = isRemini ? 'remini' : 'wink';
+  const label = isRemini ? 'Remini' : 'Wink';
+  await sock.sendMessage(jid, { text: `⏳ Lagi di-HD-in pakai AI ${label}, tunggu sebentar...` }, { quoted: msg });
   try {
-    const out = await viaNexa('wink', media.buffer);
+    const out = await viaNexa(fitur, media.buffer);
     const meta = await sharp(out).metadata();
-    return sock.sendMessage(jid, { image: out, caption: `✨ HD (AI Wink) • ${meta.width}x${meta.height}` }, { quoted: msg });
+    return sock.sendMessage(jid, { image: out, caption: `✨ HD (AI ${label}) • ${meta.width}x${meta.height}` }, { quoted: msg });
   } catch (e) {
-    console.error('[wink] API gagal, pakai mode lokal:', e.message);
+    console.error(`[${fitur}] API gagal, pakai mode lokal:`, e.message);
+    // Fallback lokal tetap jalan (perbesar + pertajam pakai sharp),
+    // tapi kasih tahu user ini BUKAN hasil AI Nexa, supaya dia tidak
+    // mengira AI-nya jalan padahal API Nexa-nya yang lagi gagal.
+    await sock.sendMessage(jid, { text: `⚠️ API Nexa ${label} lagi gagal (${String(e.message).slice(0, 200)}), jadi gua HD-in pakai cara lokal dulu ya.` }, { quoted: msg });
     if (isRemini) return enhance.cmdRemini(sock, msg, jid);
     return enhance.cmdWink(sock, msg, jid, argText);
   }
 }
 
-module.exports = { cmdToAnime, cmdToKartun, cmdTo3D, cmdToSketsa, cmdToBW, cmdFoto, cmdRemoveBg, cmdWinkApi, viaNexa };
-
-                 
+module.exports = { cmdToAnime, cmdToKartun, cmdTo3D, cmdToSketsa, cmdToBW, cmdFoto, cmdRemoveBg, cmdWinkApi, viaNexa, callNexa, pathsFor, findUrl, NEXA_KEY };

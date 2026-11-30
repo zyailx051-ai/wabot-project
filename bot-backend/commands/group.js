@@ -98,7 +98,7 @@ async function cmdAntilink(sock, msg, jid, senderJid, text) {
   const info = mode === 'on' ? (warn ? `Mode *warn*: melanggar ${MAX_WARN}x = dikeluarkan.` : 'Link aneh akan dihapus + pengirim dikeluarkan. Link sosmed tetap boleh.') : '';
   await sock.sendMessage(
     jid,
-    { text: `✅ Antilink di-${mode === 'on' ? 'aktifkan' : 'matikan'}.\n${info}${mode === 'on' ? '\n_Bot harus jadi admin grup. Admin grup tidak kena._' : ''}`.trim() },
+    { text: `✅ Antilink di-${mode === 'on' ? 'aktifkan' : 'matikan'}.\n${info}${mode === 'on' ? '\n_Bot harus jadi admin grup. Admin grup tidak kena — cara tes: kirim link aneh dari akun member biasa (bukan admin)._ ' : ''}`.trim() },
     { quoted: msg }
   );
 }

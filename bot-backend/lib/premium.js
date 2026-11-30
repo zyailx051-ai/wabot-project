@@ -61,6 +61,13 @@ const OWNER_LIDS_HARDCODE = [
   '275788842688536', // LID Zxleu — jangan dihapus, ini yang bikin .reactch jalan di grup
 ];
 
+// Cari paket berdasarkan id. Return objek paket, atau null kalau tidak dikenal.
+function getPlan(id) {
+  const key = String(id || '').toLowerCase().trim();
+  if (!key) return null;
+  return PLANS.find((p) => p.id === key) || null;
+}
+
 // Info bayar — owner WAJIB ganti dengan QRIS / nomor sendiri.
 // Bisa juga diisi lewat env PREMIUM_QRIS_TEXT / PREMIUM_DANA / PREMIUM_GOPAY.
 const PAYMENT = {
@@ -308,4 +315,4 @@ module.exports = {
   formatRupiah,
   formatTanggal,
 };
-      
+  

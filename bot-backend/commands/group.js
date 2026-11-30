@@ -1,5 +1,7 @@
 const { setGroupSetting, getGroupSettings } = require('../lib/store');
-const { downloadQuotedOrDirectMedia } = require('../lib/helpers');
+const { downloadQuotedOrDirectMedia, getText } = require('../lib/helpers');
+const { isAdminOf, parseToggle } = require('../lib/groupUtils');
+const { handleViolation, MAX_WARN } = require('../lib/moderation');
 const axios = require('axios');
 const { proto, generateWAMessageContent, generateMessageID } = require('@whiskeysockets/baileys');
 const crypto = require('crypto');
@@ -7,9 +9,12 @@ const { makeCard } = require('./welcomecard');
 const lidmap = require('../lib/lidmap');
 
 async function isSenderAdmin(sock, jid, senderJid) {
+  // Dulu: cocokkan p.id === senderJid persis. Itu gagal kalau pengirim
+  // datang sebagai @lid sementara daftar peserta berisi @s.whatsapp.net
+  // (atau sebaliknya) — admin jadi tidak dikenali. Sekarang pakai
+  // isAdminOf yang membandingkan nomornya saja (lihat lib/groupUtils.js).
   const meta = await sock.groupMetadata(jid);
-  const participant = meta.participants.find((p) => p.id === senderJid);
-  return participant?.admin === 'admin' || participant?.admin === 'superadmin';
+  return isAdminOf(meta, senderJid);
 }
 
 async function requireGroupAdmin(sock, msg, jid, senderJid) {
@@ -75,10 +80,27 @@ async function cmdHidetag(sock, msg, jid, senderJid, text) {
 
 async function cmdAntilink(sock, msg, jid, senderJid, text) {
   if (!(await requireGroupAdmin(sock, msg, jid, senderJid))) return;
-  const mode = text.trim().toLowerCase();
-  if (!['on', 'off'].includes(mode)) return sock.sendMessage(jid, { text: 'Contoh: *.antilink on* atau *.antilink off*' }, { quoted: msg });
+  // Dulu: cuma terima persis "on"/"off", jadi ".antilink on --warn"
+  // ditolak, dan mode warn tidak pernah tersimpan (moderation.js membaca
+  // key 'antilinkWarn' yang tidak pernah diisi siapa pun).
+  const { mode, warn } = parseToggle(text);
+  if (!mode) {
+    const s = getGroupSettings(jid);
+    const now = s.antilink ? (s.antilinkWarn ? `AKTIF + warn (${MAX_WARN}x = kick)` : 'AKTIF (hapus + kick)') : 'nonaktif';
+    return sock.sendMessage(
+      jid,
+      { text: `Contoh: *.antilink on*  → hapus + kick\n*.antilink on --warn*  → peringatan, ${MAX_WARN}x melanggar = dikeluarkan\n*.antilink off*\n\nStatus sekarang: ${now}\nLink sosmed (IG, TikTok, YouTube, WA, dll) TIDAK dihapus, cuma link aneh yang dihapus.` },
+      { quoted: msg }
+    );
+  }
   setGroupSetting(jid, 'antilink', mode === 'on');
-  await sock.sendMessage(jid, { text: `✅ Antilink di-${mode === 'on' ? 'aktifkan' : 'matikan'}.` }, { quoted: msg });
+  setGroupSetting(jid, 'antilinkWarn', mode === 'on' && warn);
+  const info = mode === 'on' ? (warn ? `Mode *warn*: melanggar ${MAX_WARN}x = dikeluarkan.` : 'Link aneh akan dihapus + pengirim dikeluarkan. Link sosmed tetap boleh.') : '';
+  await sock.sendMessage(
+    jid,
+    { text: `✅ Antilink di-${mode === 'on' ? 'aktifkan' : 'matikan'}.\n${info}${mode === 'on' ? '\n_Bot harus jadi admin grup. Admin grup tidak kena._' : ''}`.trim() },
+    { quoted: msg }
+  );
 }
 
 async function cmdWelcome(sock, msg, jid, senderJid, text) {
@@ -99,14 +121,29 @@ async function cmdGoodbye(sock, msg, jid, senderJid, text) {
 
 async function cmdSetWelcome(sock, msg, jid, senderJid, text) {
   if (!(await requireGroupAdmin(sock, msg, jid, senderJid))) return;
-  if (!text.trim()) {
+  const raw = (text || '').trim();
+  // Dulu: ".setwelcome off" / ".setwelcome on" disimpan mentah sebagai
+  // TEKS welcome ("off"/"on"), jadi welcome malah rusak. Sekarang
+  // on/off ditangani dulu sebagai saklar, bukan sebagai teks.
+  const lower = raw.toLowerCase();
+  if (lower === 'off') {
+    setGroupSetting(jid, 'welcome', false);
+    return sock.sendMessage(jid, { text: '✅ Pesan welcome dimatikan. Teks custom tetap tersimpan, nyalakan lagi dengan *.setwelcome on* atau *.welcome on*.' }, { quoted: msg });
+  }
+  if (lower === 'on') {
+    setGroupSetting(jid, 'welcome', true);
+    const s = getGroupSettings(jid);
+    return sock.sendMessage(jid, { text: `✅ Pesan welcome diaktifkan.\nTeks sekarang:\n${s.welcomeText || '👋 Selamat datang {user} di grup {namagrup}! Kamu member ke-{member} 🎉'}` }, { quoted: msg });
+  }
+  if (!raw) {
+    const s = getGroupSettings(jid);
     return sock.sendMessage(
       jid,
-      { text: 'Contoh: *.setwelcome Halo {user}, selamat datang di {group}! Kamu member ke-{member}*\n\n*{user}* = tag member baru\n*{namagrup}* atau *{group}* = nama grup\n*{member}* = nomor urut member' },
+      { text: `Status welcome: ${s.welcome ? 'AKTIF ✅' : 'MATI ❌'}\nTeks sekarang:\n${s.welcomeText || '(belum ada teks custom, pakai teks bawaan)'}\n\nContoh: *.setwelcome Halo {user}, selamat datang di {group}! Kamu member ke-{member}*\n\n*{user}* = tag member baru\n*{namagrup}* atau *{group}* = nama grup\n*{member}* = nomor urut member\n\n*.setwelcome on* = nyalakan\n*.setwelcome off* = matikan` },
       { quoted: msg }
     );
   }
-  setGroupSetting(jid, 'welcomeText', text.trim());
+  setGroupSetting(jid, 'welcomeText', raw);
   setGroupSetting(jid, 'welcome', true);
   await sock.sendMessage(jid, { text: '✅ Pesan welcome custom disimpan & diaktifkan.' }, { quoted: msg });
 }
@@ -299,26 +336,81 @@ async function handleGroupParticipantsUpdate(sock, event) {
   }
 }
 
+// ============================================================================
+// ANTILINK — kenapa dulu tidak berfungsi sama sekali?
+// Regex lama: /(chat\.whatsapp\.com|https?:\/\/)/i
+//  - Cuma cocok kalau ada "chat.whatsapp.com" ATAU "http://"/"https://".
+//    Link tanpa protokol (www.contoh.com, contoh.com, bit.ly/abc, t.me/x)
+//    TIDAK terdeteksi sama sekali -> bot diam.
+//  - Sebaliknya, SEMUA link https dihapus, termasuk link sosmed
+//    (Instagram, TikTok, YouTube) — padahal user mau sosmed dibiarkan.
+//  - Logika hapus+kick ditulis ulang di sini (bukan pakai lib/moderation.js),
+//    jadi mode --warn tidak pernah jalan, cek admin pakai cocokkan JID
+//    persis (gagal kalau @lid vs @s.whatsapp.net), dan tidak ada cek
+//    "bot admin atau bukan" sebelum mencoba hapus.
+// Perbaikan: regex kuat (https, www., domain telanjang + shortener),
+// whitelist sosmed (domain + subdomainnya), sisanya ditindak lewat
+// moderation.handleViolation (hapus via { delete: key }, warn/kick,
+// kebal admin/pemilik/bot, peringatan "bot bukan admin" kalau perlu).
+// ============================================================================
+
+// Domain sosmed yang BOLEH dikirim di grup (domain + semua subdomainnya).
+const SOCIAL_WHITELIST = [
+  'whatsapp.com', 'wa.me', 'chat.whatsapp.com',
+  'instagram.com', 'facebook.com', 'fb.com', 'fb.watch',
+  'tiktok.com', 'vt.tiktok.com',
+  'youtube.com', 'youtu.be',
+  'twitter.com', 'x.com', 'threads.net',
+  'telegram.org', 't.me', 'snapchat.com', 'linkedin.com',
+];
+
+// TLD umum + shortener, supaya domain telanjang tanpa protokol tetap kena.
+const TLDS = 'com|net|org|io|co|id|me|ly|gg|xyz|top|site|online|shop|click|link|info|biz|app|dev|cc|tv|to|fun|live|store|pro|ai|su|ru|cn|uk|de|jp|kr|my|sg|ph|vn|th|in|br|gg|fm|am|is|it|fr|nl|se|no|dk|fi|pl|cz|at|ch|be|es|pt|gr|tr|ae|sa|eg|ng|ke|za|pk|bd';
+const URL_RE = new RegExp(
+  `(?:https?:\\/\\/[^\\s]+|www\\.[^\\s]+|\\b[a-z0-9-]+(?:\\.[a-z0-9-]+)*\\.(?:${TLDS})\\b(?:\\/[^\\s]*)?)`,
+  'gi'
+);
+
+function extractDomain(rawUrl) {
+  let u = String(rawUrl || '').trim().replace(/[),.;!?]+$/, '');
+  if (!u) return null;
+  if (!/^https?:\/\//i.test(u)) u = 'https://' + u.replace(/^www\./i, '');
+  try {
+    return new URL(u).hostname.toLowerCase().replace(/^www\./, '');
+  } catch (e) {
+    return null;
+  }
+}
+
+function isSocialLink(rawUrl) {
+  const domain = extractDomain(rawUrl);
+  if (!domain) return false;
+  return SOCIAL_WHITELIST.some((w) => domain === w || domain.endsWith('.' + w));
+}
+
+// Cari semua URL di teks, kembalikan { all, bad } — bad = di luar whitelist.
+function findLinks(text) {
+  const all = String(text || '').match(URL_RE) || [];
+  // Buang yang ternyata cuma email (ada @ sebelum domain) — bukan link.
+  const cleaned = all.filter((u) => !/@/.test(u.split('/')[0]));
+  const bad = cleaned.filter((u) => !isSocialLink(u));
+  return { all: cleaned, bad };
+}
+
 // Dipanggil dari commandHandler untuk setiap pesan masuk di grup, cek antilink
 async function checkAntilink(sock, msg, jid, senderJid, text) {
   if (!jid.endsWith('@g.us')) return false;
+  if (msg.key && msg.key.fromMe) return false; // pesan bot sendiri jangan ditindak
   const settings = getGroupSettings(jid);
   if (!settings.antilink) return false;
-  const linkRegex = /(chat\.whatsapp\.com|https?:\/\/)/i;
-  if (!linkRegex.test(text)) return false;
-
-  const senderIsAdmin = await isSenderAdmin(sock, jid, senderJid).catch(() => false);
-  if (senderIsAdmin) return false; // admin boleh kirim link
-
-  try {
-    await sock.sendMessage(jid, { delete: msg.key });
-    await sock.groupParticipantsUpdate(jid, [senderJid], 'remove');
-    await sock.sendMessage(jid, { text: `🚫 Link terdeteksi, member dikeluarkan.` });
-  } catch (e) {
-    // bot mungkin bukan admin, jadi cuma kasih peringatan
-    await sock.sendMessage(jid, { text: `⚠️ Terdeteksi link, tapi bot bukan admin jadi nggak bisa tindak lanjut.` });
-  }
-  return true;
+  // Baca ulang teks dari pesan (caption foto/video/dokumen ikut kebaca),
+  // jangan cuma andalkan argumen `text` dari pemanggil.
+  const body = (text && String(text).trim()) || getText(msg) || '';
+  if (!body) return false;
+  const { bad } = findLinks(body);
+  if (!bad.length) return false; // tidak ada link, atau semua link sosmed
+  console.log('[antilink] link aneh terdeteksi dari', senderJid, ':', bad.join(', '));
+  return handleViolation(sock, msg, jid, senderJid, 'antilink', `mengirim link yang tidak diizinkan (${bad[0]})`);
 }
 
 module.exports = {
@@ -337,5 +429,9 @@ module.exports = {
   handleGroupParticipantsUpdate,
   checkAntilink,
   isSenderAdmin,
+  // Diekspor supaya bisa dites tanpa kirim pesan sungguhan (lihat PENJELASAN).
+  findLinks,
+  isSocialLink,
+  extractDomain,
+  SOCIAL_WHITELIST,
 };
-

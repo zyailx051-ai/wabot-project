@@ -126,7 +126,7 @@ async function cmdAntiTagSw(sock, msg, jid, senderJid, argText) {
       : '';
   await sock.sendMessage(
     jid,
-    { text: `✅ Anti tag status di-${mode === 'on' ? 'aktifkan' : 'matikan'}.\n${info}${mode === 'on' ? '\n_Bot harus jadi admin grup. Admin grup tidak kena._' : ''}`.trim() },
+    { text: `✅ Anti tag status di-${mode === 'on' ? 'aktifkan' : 'matikan'}.\n${info}${mode === 'on' ? '\n_Bot harus jadi admin grup. Admin grup tidak kena — cara tes: tag grup dari status akun member biasa (bukan admin)._ ' : ''}`.trim() },
     { quoted: msg }
   );
 }
@@ -155,4 +155,4 @@ async function checkAntiTagSw(sock, msg, jid, senderJid) {
 }
 
 module.exports = { cmdAntiTagSw, checkAntiTagSw, isStatusMention, getGroupStatusMentionTarget };
-    
+          

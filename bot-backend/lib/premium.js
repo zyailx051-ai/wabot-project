@@ -38,12 +38,28 @@ const PLANS = [
 // .cekpremium, endpoint /api/premium/config) memakai PLAN = Paket Biasa.
 const PLAN = PLANS[0];
 
-// Cari paket berdasarkan id. Return objek paket, atau null kalau tidak dikenal.
-function getPlan(id) {
-  const key = String(id || '').toLowerCase().trim();
-  if (!key) return null;
-  return PLANS.find((p) => p.id === key) || null;
-}
+// ============================================================================
+// OWNER — nomor & LID pemilik bot (untuk .reactch dan perintah owner lain).
+// Dibaca dari 3 tempat (yang mana saja boleh):
+//   1) env Railway OWNER_NUMBER (format 628xxx) dan OWNER_LID (angka LID)
+//   2) daftar hardcode di bawah ini — ISI NOMORMU SENDIRI di sini kalau
+//      OWNER_NUMBER di Railway tidak kebaca bot.
+//   3) nomor akun bot sendiri (sock.user) — selalu dianggap owner.
+// KENAPA BUTUH LID JUGA: WhatsApp baru mengirim pengirim grup sebagai
+// @lid (contoh: 275788842688536@lid), BUKAN nomor HP. Jadi nomor saja
+// tidak cukup — LID owner harus didaftarkan juga, kalau tidak bot tetap
+// menolak .reactch di grup walau OWNER_NUMBER sudah benar.
+// LID Zxleu (dari diagnosa .reactch 2026-11-30) sudah diisi di bawah.
+// PERINGATAN: nomor yang ditulis di sini kelihatan di GitHub kalau
+// repo kamu publik. Kalau tidak mau nomor kelihatan, kosongkan daftar
+// ini dan pakai env Railway saja.
+// ============================================================================
+const OWNER_NUMBERS_HARDCODE = [
+  // '6283841226525', // <-- GANTI dengan nomor WhatsApp kamu, format 628 (tanpa +, tanpa spasi). Hapus // di depannya.
+];
+const OWNER_LIDS_HARDCODE = [
+  '275788842688536', // LID Zxleu — jangan dihapus, ini yang bikin .reactch jalan di grup
+];
 
 // Info bayar — owner WAJIB ganti dengan QRIS / nomor sendiri.
 // Bisa juga diisi lewat env PREMIUM_QRIS_TEXT / PREMIUM_DANA / PREMIUM_GOPAY.
@@ -133,25 +149,52 @@ function isPremium(jidOrPhone) {
 // Owner & nomor bot sendiri selalu lolos gate premium.
 // Owner: isi env OWNER_NUMBER (contoh: 628123456789). Bisa beberapa nomor,
 // pisahkan koma. Nomor bot = sock.user.
+// Tambahan: OWNER_LID (env) / OWNER_LIDS_HARDCODE (di atas) — LID owner,
+// WAJIB karena pengirim grup di WhatsApp baru kebaca sebagai @lid, bukan
+// nomor HP. Tanpa LID, owner tetap ditolak di grup walau nomornya benar.
 function isOwnerNumber(sock, senderJid) {
   const phones = new Set();
-  const env = String(process.env.OWNER_NUMBER || process.env.BOT_OWNER || '')
-    .split(',')
-    .map((s) => normalizePhone(s))
-    .filter(Boolean);
-  env.forEach((p) => phones.add(p));
+  const lids = new Set();
+  const part = (j) => String(j || '').split('@')[0].split(':')[0];
+  const addPhones = (list) => String(list || '').split(',')
+    .map((s) => normalizePhone(s)).filter(Boolean).forEach((p) => phones.add(p));
+  const addLids = (list) => String(list || '').split(',')
+    .map((s) => part(s)).filter(Boolean).forEach((p) => lids.add(p));
+
+  // 1) env Railway, 2) hardcode di file ini.
+  addPhones(process.env.OWNER_NUMBER || process.env.BOT_OWNER || '');
+  addPhones(OWNER_NUMBERS_HARDCODE.join(','));
+  addLids(process.env.OWNER_LID || process.env.OWNER_LIDS || '');
+  addLids(OWNER_LIDS_HARDCODE.join(','));
+
+  // Nomor bot sendiri selalu owner.
   if (sock && sock.user) {
     [sock.user.id, sock.user.lid].forEach((id) => {
+      if (!id) return;
       const p = phoneFromJid(id);
       if (p) phones.add(p);
+      if (String(id).endsWith('@lid')) lids.add(part(id));
     });
   }
-  const senderPhone = normalizePhone(senderJid) || phoneFromJid(senderJid);
+
+  if (!senderJid) return false;
+  // Sender @lid: cocokkan LID-nya langsung (nomor HP tidak dikirim
+  // WhatsApp di grup baru). Kalau lidmap sudah mengenal LID ini,
+  // cocokkan juga nomor hasil petanya.
+  if (String(senderJid).endsWith('@lid')) {
+    if (lids.has(part(senderJid))) return true;
+    const mapped = phoneFromJid(senderJid);
+    if (mapped && phones.has(mapped)) return true;
+    // Sender adalah akun bot sendiri (LID bot == LID pengirim).
+    if (sock && sock.user) {
+      if ([sock.user.id, sock.user.lid].filter(Boolean).some((id) => part(id) === part(senderJid))) return true;
+    }
+    return false;
+  }
+  const senderPhone = phoneFromJid(senderJid);
   if (senderPhone && phones.has(senderPhone)) return true;
-  // Cocokkan mentah juga (kalau sender @lid dan LID bot/owner belum terpetakan,
-  // bandingkan userPart-nya seperti groupUtils).
+  // Cocokkan mentah juga (bandingkan userPart-nya seperti groupUtils).
   if (sock && sock.user) {
-    const part = (j) => String(j || '').split('@')[0].split(':')[0];
     if ([sock.user.id, sock.user.lid].filter(Boolean).some((id) => part(id) === part(senderJid))) return true;
   }
   return false;
@@ -265,4 +308,4 @@ module.exports = {
   formatRupiah,
   formatTanggal,
 };
-    
+      

@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Beli Premium AM — WaBot</title>
-<meta name="description" content="Beli Premium AM Paket Biasa Rp 2.000 / 30 hari. Isi form, bayar, langsung aktif — .amsend dan .amverif bisa langsung dipakai di WhatsApp.">
+<title>Beli Premium — WaBot</title>
+<meta name="description" content="Beli Premium WaBot: Paket Biasa Rp 2.000 / 30 hari atau Paket Standar. Isi form, bayar, langsung aktif.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
@@ -37,6 +37,18 @@ button,input{font:inherit;color:inherit}
 .feat{list-style:none;margin:0;padding:0;display:grid;gap:10px}
 .feat li{background:#0b130f;border:1px solid var(--line);border-radius:12px;padding:12px 14px}
 .feat b{color:var(--ac)}
+/* kartu paket */
+.plans{display:grid;gap:14px}
+@media(min-width:560px){.plans{grid-template-columns:1fr 1fr}}
+.plan{background:#0b130f;border:1px solid var(--line);border-radius:16px;padding:20px;cursor:pointer}
+.plan.sel{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold)}
+.plan .tag{display:inline-block;background:#2a2113;color:var(--gold);border:1px solid #4a3a1a;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700;margin-bottom:8px}
+.plan h3{font-size:20px}
+.plan .pprice{font-size:26px;font-weight:800;color:var(--gold);margin:6px 0 2px}
+.plan .pprice small{font-size:14px;color:var(--mu);font-weight:400}
+.plan ul{list-style:none;margin:12px 0 16px;padding:0;display:grid;gap:8px;font-size:14px;color:var(--tx)}
+.plan ul li:before{content:"✓ ";color:var(--ac);font-weight:700}
+.plan .btn{width:100%}
 label{display:block;font-size:14px;color:var(--mu);margin:14px 0 6px}
 input[type=text],input[type=tel],input[type=email]{width:100%;background:#0b130f;border:1px solid var(--line);border-radius:12px;padding:13px 14px;font-size:16px;outline:0}
 input:focus{border-color:var(--ac)}
@@ -44,6 +56,10 @@ input:focus{border-color:var(--ac)}
 .pay label{display:flex;gap:10px;align-items:center;background:#0b130f;border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:0;cursor:pointer;color:var(--tx);font-size:16px}
 .pay label:has(input:checked){border-color:var(--ac);background:#12231b}
 .pay input{accent-color:var(--ac);width:18px;height:18px}
+.planpick{display:grid;gap:8px}
+.planpick label{display:flex;gap:10px;align-items:center;background:#0b130f;border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:0;cursor:pointer;color:var(--tx);font-size:16px}
+.planpick label:has(input:checked){border-color:var(--gold);background:#241d0d}
+.planpick input{accent-color:var(--gold);width:18px;height:18px}
 .err{color:var(--bad);font-size:14px;margin:10px 0 0}
 .ok{color:var(--ac);font-size:14px;margin:10px 0 0}
 .note{color:var(--mu);font-size:13px;margin:12px 0 0}
@@ -63,20 +79,23 @@ code{font-family:ui-monospace,Menlo,monospace;font-size:.88em;background:#16231d
   <div class="top"><div class="logo">wa<i>bot</i></div><a class="btn ghost sm" href="index.html">← Beranda</a></div>
 
   <section class="hero">
-    <span class="badge">💎 AM PREMIUM</span>
+    <span class="badge">💎 PREMIUM</span>
     <h1>Beli Premium</h1>
     <div class="price"><span id="priceTx">Rp 2.000</span> <small>/ <span id="daysTx">30</span> hari</small></div>
-    <p><b id="planTx">Paket Biasa</b> — buka fitur <code>.amsend</code> dan <code>.amverif</code> di WhatsApp. Bayar sekali, langsung aktif, tanpa nunggu owner.</p>
+    <p><b id="planTx">Paket Biasa</b> — pilih paket di bawah, bayar sekali, langsung aktif tanpa nunggu owner.</p>
+  </section>
+
+  <!-- PILIH PAKET -->
+  <section class="card">
+    <h2>Pilih paket</h2>
+    <p class="sub">Tekan "Pilih Paket ini" — form di bawah otomatis ikut paket yang kamu pilih.</p>
+    <div class="plans" id="planCards"></div>
   </section>
 
   <section class="card">
-    <h2>Yang kamu dapat</h2>
+    <h2>Yang kamu dapat — <span id="featPlanTx">Paket Biasa</span></h2>
     <p class="sub">Selama masa aktif, nomor WhatsApp kamu bisa pakai:</p>
-    <ul class="feat">
-      <li><b>.amsend &lt;email&gt;</b> — kirim permintaan aktivasi AM ke email kamu.</li>
-      <li><b>.amverif &lt;email&gt; &lt;link&gt;</b> — verifikasi pakai link dari email.</li>
-      <li><b>.cekpremium</b> — cek sendiri masa aktif Premium kamu di WhatsApp.</li>
-    </ul>
+    <ul class="feat" id="featList"></ul>
     <p class="note">Premium dihitung per nomor WhatsApp. Kalau ganti nomor, beli lagi untuk nomor baru.</p>
   </section>
 
@@ -84,6 +103,8 @@ code{font-family:ui-monospace,Menlo,monospace;font-size:.88em;background:#16231d
   <section class="card" id="stepForm">
     <h2>1. Isi data pembelian</h2>
     <p class="sub">Isi dengan benar — Premium akan diaktifkan ke nomor ini.</p>
+    <label>Paket yang dibeli</label>
+    <div class="planpick" id="planPick"></div>
     <label for="fName">Nama</label>
     <input type="text" id="fName" maxlength="50" placeholder="Nama kamu" autocomplete="name">
     <label for="fPhone">Nomor WhatsApp yang mau di-Premium-kan</label>
@@ -110,7 +131,7 @@ code{font-family:ui-monospace,Menlo,monospace;font-size:.88em;background:#16231d
     <div class="payinfo" id="payInfo"></div>
     <ol class="steps">
       <li><span>Bayar tepat <b id="payAmount2">Rp 2.000</b> lewat metode yang kamu pilih di atas.</span></li>
-      <li><span>Setelah bayar, tekan tombol di bawah. Premium langsung aktif 30 hari — tanpa nunggu owner.</span></li>
+      <li><span>Setelah bayar, tekan tombol di bawah. Premium langsung aktif — tanpa nunggu owner.</span></li>
       <li><span>Buka WhatsApp, ketik <code>.amsend emailkamu@gmail.com</code> — langsung bisa dipakai.</span></li>
     </ol>
     <p class="err hidden" id="pErr"></p>
@@ -146,34 +167,80 @@ code{font-family:ui-monospace,Menlo,monospace;font-size:.88em;background:#16231d
     <p class="sub" style="margin-bottom:0">Halaman ini memakai mode <b>auto-aktif setelah konfirmasi bayar</b>: begitu kamu menekan "Saya Sudah Bayar", Premium langsung aktif tanpa verifikasi manual. Ini bukan verifikasi gateway pembayaran asli (seperti Midtrans/Tripay). Kalau owner mau gateway asli, tinggal ganti fungsi konfirmasi di backend (<code>POST /api/premium/activate</code> di <code>bot-backend/index.js</code>).</p>
   </section>
 
-  <footer>WaBot · Premium AM · Paket Biasa Rp 2.000 / 30 hari</footer>
+  <footer>WaBot · Premium · Paket Biasa Rp 2.000 / 30 hari · Paket Standar Rp 5.000 / 30 hari</footer>
 </main>
 
 <script src="config.js"></script>
 <script>
+// Fallback kalau config.js gagal dimuat — isinya sama dengan config.js.
+const FALLBACK_PLANS = [
+  { id: "biasa", name: "Paket Biasa", price: 2000, days: 30, tag: "Paling laris", features: [".amsend <email> — kirim permintaan aktivasi AM", ".amverif <email> <link> — verifikasi pakai link email", ".cekpremium — cek masa aktif Premium kamu"] },
+  { id: "standar", name: "Paket Standar", price: 5000, days: 30, tag: "Paling lengkap", features: ["Semua isi Paket Biasa (.amsend, .amverif, .cekpremium)", "AI HD — .wink, .remini, .toanime, .tokartun, .to3d", "Downloader — .tiktok, .ig, .fb, .yt, .play", "Stiker — .sticker, .brat, .bratvid2"] }
+];
 const CFG = (window.WABOT_CONFIG && window.WABOT_CONFIG.PREMIUM) || {};
-const FALLBACK_API = CFG.apiBase || "https://wabot-project-production.up.railway.app";
+const FALLBACK_API = CFG.apiBase || ((window.WABOT_CONFIG || {}).apiBase) || "https://wabot-project-production.up.railway.app";
 let API = FALLBACK_API;
-let PLAN = { name: CFG.planName || "Paket Biasa", price: CFG.price || 2000, days: CFG.days || 30 };
+let PLANS = (window.WABOT_CONFIG && Array.isArray(window.WABOT_CONFIG.PLANS) && window.WABOT_CONFIG.PLANS.length)
+  ? window.WABOT_CONFIG.PLANS : FALLBACK_PLANS.slice();
+// Preselect dari URL: premium.html?plan=standar
+const urlPlan = new URLSearchParams(location.search).get("plan");
+let PLAN = PLANS.find((p) => p.id === (urlPlan || "").toLowerCase()) || PLANS[0];
 let PAY = { qrisText: CFG.qrisText || "QRIS", qrisImage: CFG.qrisImage || "", dana: CFG.dana || "", gopay: CFG.gopay || "" };
 const $ = (id) => document.getElementById(id);
 const rp = (n) => "Rp " + Number(n || 0).toLocaleString("id-ID");
 const fmtDate = (iso) => { try { return new Date(iso).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" }); } catch (e) { return iso; } };
+const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+function selectPlan(id, scroll) {
+  const p = PLANS.find((x) => x.id === id);
+  if (!p) return;
+  PLAN = p;
+  applyPlan();
+  if (scroll) $("stepForm").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+function renderPlans() {
+  $("planCards").innerHTML = PLANS.map((p) => (
+    '<div class="plan' + (p.id === PLAN.id ? " sel" : "") + '" data-plan="' + esc(p.id) + '">' +
+    (p.tag ? '<span class="tag">' + esc(p.tag) + "</span>" : "") +
+    "<h3>" + esc(p.name) + "</h3>" +
+    '<div class="pprice">' + rp(p.price) + " <small>/ " + esc(p.days) + " hari</small></div>" +
+    "<ul>" + (p.features || []).map((f) => "<li>" + esc(f) + "</li>").join("") + "</ul>" +
+    '<button type="button" class="btn gold" data-pick="' + esc(p.id) + '">Pilih Paket ini</button></div>'
+  )).join("");
+  $("planPick").innerHTML = PLANS.map((p) => (
+    '<label><input type="radio" name="plan" value="' + esc(p.id) + '"' + (p.id === PLAN.id ? " checked" : "") + "> " +
+    "<b>" + esc(p.name) + "</b> — " + rp(p.price) + " / " + esc(p.days) + " hari</label>"
+  )).join("");
+  document.querySelectorAll("[data-pick]").forEach((b) => { b.onclick = () => selectPlan(b.getAttribute("data-pick"), true); });
+  document.querySelectorAll('input[name="plan"]').forEach((r) => { r.onchange = () => selectPlan(r.value, false); });
+}
 
 function applyPlan() {
   $("priceTx").textContent = rp(PLAN.price);
   $("daysTx").textContent = PLAN.days;
   $("planTx").textContent = PLAN.name;
+  $("featPlanTx").textContent = PLAN.name;
+  $("featList").innerHTML = (PLAN.features || []).map((f) => "<li><b>" + esc(f.split(" — ")[0]) + "</b>" + (f.includes(" — ") ? " — " + esc(f.split(" — ").slice(1).join(" — ")) : "") + "</li>").join("");
   $("btnPrice").textContent = rp(PLAN.price);
   $("payAmount").textContent = rp(PLAN.price);
   $("payAmount2").textContent = rp(PLAN.price);
   $("danaTx").textContent = PAY.dana ? "— " + PAY.dana : "";
   $("gopayTx").textContent = PAY.gopay ? "— " + PAY.gopay : "";
+  renderPlans();
 }
 async function loadConfig() {
   try {
     const r = await fetch(API + "/api/premium/config");
-    if (r.ok) { const j = await r.json(); if (j.plan) PLAN = j.plan; if (j.payment) PAY = { ...PAY, ...j.payment }; }
+    if (r.ok) {
+      const j = await r.json();
+      if (Array.isArray(j.plans) && j.plans.length) {
+        PLANS = j.plans;
+        const keep = PLANS.find((p) => p.id === PLAN.id);
+        PLAN = keep || PLANS[0];
+      } else if (j.plan) { PLAN = j.plan; }
+      if (j.payment) PAY = { ...PAY, ...j.payment };
+    }
   } catch (e) { /* pakai config.js lokal */ }
   applyPlan();
 }
@@ -192,12 +259,13 @@ $("btnOrder").onclick = async () => {
   const phone = normPhone($("fPhone").value);
   const email = $("fEmail").value.trim().toLowerCase();
   const method = (document.querySelector('input[name="method"]:checked') || {}).value || "qris";
+  const plan = (document.querySelector('input[name="plan"]:checked') || {}).value || PLAN.id;
   if (!name) return showErr("fErr", "Nama wajib diisi.");
   if (phone.length < 10 || phone.length > 15) return showErr("fErr", "Nomor WhatsApp tidak valid. Contoh: 628123456789");
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return showErr("fErr", "Email tidak valid.");
   $("btnOrder").disabled = true; $("btnOrder").textContent = "Membuat pesanan…";
   try {
-    const r = await fetch(API + "/api/premium/buy", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name, phone, email, method }) });
+    const r = await fetch(API + "/api/premium/buy", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name, phone, email, method, plan }) });
     const j = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(j.error || "Gagal membuat pesanan.");
     if (j.plan) PLAN = j.plan;
@@ -205,17 +273,17 @@ $("btnOrder").onclick = async () => {
     currentOrder = j.order;
     applyPlan();
     $("orderId").textContent = currentOrder.orderId;
-    let info = "<b>Bayar " + rp(currentOrder.price) + "</b> via <b>" + method.toUpperCase() + "</b><br>";
+    let info = "<b>Paket: " + esc(currentOrder.planName || PLAN.name) + "</b><br><b>Bayar " + rp(currentOrder.price) + "</b> via <b>" + method.toUpperCase() + "</b><br>";
     if (method === "qris") {
       info += PAY.qrisImage
-        ? '<img class="qrimg" src="' + PAY.qrisImage + '" alt="QRIS">'
-        : "Scan QRIS: <b>" + PAY.qrisText + "</b><br><span style='color:var(--mu)'>Kode QRIS owner tampil di sini setelah owner mengisi gambar QRIS di config.js.</span>";
+        ? '<img class="qrimg" src="' + esc(PAY.qrisImage) + '" alt="QRIS">'
+        : "Scan QRIS: <b>" + esc(PAY.qrisText) + "</b><br><span style='color:var(--mu)'>Kode QRIS owner tampil di sini setelah owner mengisi gambar QRIS di config.js.</span>";
     } else if (method === "dana") {
-      info += "Transfer DANA ke nomor: <b>" + PAY.dana + "</b>";
+      info += "Transfer DANA ke nomor: <b>" + esc(PAY.dana) + "</b>";
     } else {
-      info += "Transfer GoPay ke nomor: <b>" + PAY.gopay + "</b>";
+      info += "Transfer GoPay ke nomor: <b>" + esc(PAY.gopay) + "</b>";
     }
-    info += "<br>Nama: <b>" + currentOrder.name + "</b> · Nomor: <b>" + currentOrder.phone + "</b> · Email: <b>" + currentOrder.email + "</b>";
+    info += "<br>Nama: <b>" + esc(currentOrder.name) + "</b> · Nomor: <b>" + esc(currentOrder.phone) + "</b> · Email: <b>" + esc(currentOrder.email) + "</b>";
     $("payInfo").innerHTML = info;
     $("stepForm").classList.add("hidden");
     $("stepPay").classList.remove("hidden");
@@ -223,7 +291,7 @@ $("btnOrder").onclick = async () => {
     scrollTo(0, 0);
   } catch (e) {
     // Backend belum jalan: simpan order lokal supaya tidak hilang.
-    currentOrder = { orderId: "AM-" + Math.random().toString(36).slice(2, 8).toUpperCase(), name, phone, email, method, price: PLAN.price, offline: true };
+    currentOrder = { orderId: "AM-" + Math.random().toString(36).slice(2, 8).toUpperCase(), name, phone, email, method, plan, planName: PLAN.name, price: PLAN.price, days: PLAN.days, offline: true };
     try { localStorage.setItem("wabot_premium_order", JSON.stringify(currentOrder)); } catch (er) {}
     showErr("fErr", "Backend belum bisa dihubungi (" + e.message + "). Order ID dibuat lokal: " + currentOrder.orderId + " — coba lagi saat backend online, atau tekan 'Saya Sudah Bayar' untuk mencoba aktivasi ulang.");
   }
@@ -241,7 +309,7 @@ $("btnPaid").onclick = async () => {
     const j = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(j.error || "Aktivasi gagal.");
     const p = j.premium;
-    $("doneText").textContent = "Premium " + PLAN.name + " aktif untuk +" + p.phone + " sampai " + fmtDate(p.expiresAt) + " (" + p.days + " hari). Order " + p.orderId + ".";
+    $("doneText").textContent = "Premium " + (p.planName || PLAN.name) + " aktif untuk +" + p.phone + " sampai " + fmtDate(p.expiresAt) + " (" + p.days + " hari). Order " + p.orderId + ".";
     $("stepPay").classList.add("hidden");
     $("stepDone").classList.remove("hidden");
     try { localStorage.removeItem("wabot_premium_order"); } catch (e) {}
@@ -261,11 +329,11 @@ $("btnCheck").onclick = async () => {
     const j = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(j.error || "Gagal cek status.");
     if (j.active && j.premium) {
-      $("cOk").textContent = "✅ Premium AKTIF sampai " + fmtDate(j.premium.expiresAt) + " (sisa " + (j.premium.daysLeft != null ? j.premium.daysLeft : "?") + " hari).";
+      $("cOk").textContent = "✅ Premium AKTIF — " + (j.premium.planName || PLAN.name) + " sampai " + fmtDate(j.premium.expiresAt) + " (sisa " + (j.premium.daysLeft != null ? j.premium.daysLeft : "?") + " hari).";
     } else if (j.premium) {
-      $("cOk").textContent = "⏰ Premium kamu HABIS pada " + fmtDate(j.premium.expiresAt) + ". Beli lagi di halaman ini untuk perpanjang.";
+      $("cOk").textContent = "⏰ Premium kamu (" + (j.premium.planName || "") + ") HABIS pada " + fmtDate(j.premium.expiresAt) + ". Beli lagi di halaman ini untuk perpanjang.";
     } else {
-      $("cOk").textContent = "Kamu belum Premium. Isi form di atas untuk beli — cuma Rp 2.000 / 30 hari.";
+      $("cOk").textContent = "Kamu belum Premium. Pilih paket di atas untuk beli — mulai Rp 2.000 / 30 hari.";
     }
     $("cOk").classList.remove("hidden");
   } catch (e) {
@@ -282,5 +350,4 @@ try {
 loadConfig();
 </script>
 </body>
-  </html>
-  
+</html>

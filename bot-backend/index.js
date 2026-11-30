@@ -141,14 +141,14 @@ app.post('/api/settings', (req, res) => {
 const premiumLib = require('./lib/premium');
 
 app.get('/api/premium/config', (req, res) => {
-  res.json({ plan: premiumLib.PLAN, payment: premiumLib.PAYMENT });
+  res.json({ plans: premiumLib.PLANS, plan: premiumLib.PLAN, payment: premiumLib.PAYMENT });
 });
 
 app.post('/api/premium/buy', (req, res) => {
   try {
-    const { name, phone, email, method } = req.body || {};
-    const order = premiumLib.createOrder({ name, phone, email, method });
-    res.json({ ok: true, order, plan: premiumLib.PLAN, payment: premiumLib.PAYMENT });
+    const { name, phone, email, method, plan } = req.body || {};
+    const order = premiumLib.createOrder({ name, phone, email, method, plan });
+    res.json({ ok: true, order, plan: premiumLib.getPlan(order.plan) || premiumLib.PLAN, payment: premiumLib.PAYMENT });
   } catch (err) {
     res.status(400).json({ ok: false, error: err.message });
   }
@@ -264,4 +264,4 @@ server.listen(PORT, () => {
     }, 3000 * (i + 1));
   });
 });
-         
+              

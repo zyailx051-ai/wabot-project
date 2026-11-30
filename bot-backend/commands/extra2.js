@@ -119,19 +119,16 @@ async function cmdLirik(sock, msg, jid, text) {
   await sock.sendMessage(jid, { text: `🎵 Hasil pencarian: *${q}*\n\n${rows}\n\n_Ketik *.lirik 1* (nomor pilihanmu) untuk membaca liriknya._` }, { quoted: msg });
 }
 
-// ===================== AM Premium: .amsend & .amverif =====================
-// Endpoint layanan diisi lewat variabel Railway (lihat .env.example):
-//   AMPREM_BASE, AMPREM_SEND_PATH, AMPREM_VERIF_PATH, AMPREM_KEY, AMPREM_KEY_PARAM, AMPREM_METHOD, AMPREM_EMAIL_PARAM, AMPREM_CODE_PARAM
-const AM = () => ({
-  base: (process.env.AMPREM_BASE || '').replace(/\/$/, ''),
-  sendPath: process.env.AMPREM_SEND_PATH || '/send',
-  verifPath: process.env.AMPREM_VERIF_PATH || '/verif',
-  key: process.env.AMPREM_KEY || '',
-  keyParam: process.env.AMPREM_KEY_PARAM || 'apikey',
-  method: (process.env.AMPREM_METHOD || 'GET').toUpperCase(),
-  emailParam: process.env.AMPREM_EMAIL_PARAM || 'email',
-  codeParam: process.env.AMPREM_CODE_PARAM || 'code',
-});
+// ===================== AM Premium: .amsend & .amverif (API Nexa) =====================
+//   kirim : GET /am/send/?key=KEY&email=EMAIL
+//   verif : GET /am/verif/?key=KEY&email=EMAIL&link=LINK_DARI_EMAIL
+// Isi AMPREM_KEY (key dari dashboard Nexa) di Variables Railway. NEXA_KEY juga dibaca kalau AMPREM_KEY kosong.
+const AM_BASE = () => (process.env.AMPREM_BASE || process.env.NEXA_BASE || 'https://api.nexadev.my.id').replace(/\/$/, '');
+const AM_KEY = () => process.env.AMPREM_KEY || process.env.NEXA_KEY || '';
+const AM_SEND_PATH = () => process.env.AMPREM_SEND_PATH || '/am/send/';
+const AM_VERIF_PATH = () => process.env.AMPREM_VERIF_PATH || '/am/verif/';
+const EMAIL_RE = /[^\s@<>"']+@[^\s@<>"']+\.[^\s@<>"']{2,}/;
+
 const lastEmail = new Map(); // pengirim -> email terakhir
 const rate = new Map();
 function tooMany(k, max, ms) {
@@ -141,56 +138,57 @@ function tooMany(k, max, ms) {
   return a.length > max;
 }
 
-async function callAm(path, params) {
-  const c = AM();
-  if (!c.base) throw new Error('NOT_CONFIGURED');
-  const p = { ...params };
-  if (c.key) p[c.keyParam] = c.key;
-  const url = c.base + path;
-  const r = c.method === 'POST'
-    ? await axios.post(url, p, { timeout: 45000, validateStatus: () => true, headers: { 'User-Agent': UA } })
-    : await axios.get(url, { params: p, timeout: 45000, validateStatus: () => true, headers: { 'User-Agent': UA } });
+function readAm(r) {
   const d = r.data;
-  const msg = typeof d === 'string' ? d : d?.message || d?.msg || d?.result || d?.error || JSON.stringify(d);
-  const ok = r.status < 400 && !(d && (d.status === false || d.success === false || d.error));
-  return { ok, status: r.status, text: String(typeof msg === 'object' ? JSON.stringify(msg) : msg).slice(0, 400) };
+  const raw = typeof d === 'string' ? d : d?.message || d?.msg || d?.result || d?.error || JSON.stringify(d ?? '');
+  const text = String(typeof raw === 'object' ? JSON.stringify(raw) : raw).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 300);
+  const ok = r.status < 400 && !(d && typeof d === 'object' && (d.status === false || d.success === false || d.error));
+  return { ok, status: r.status, text: text || '(kosong)' };
 }
 
-const AM_HELP_CONFIG = '⚙️ Fitur AM Premium belum disetel. Pemilik bot perlu mengisi *AMPREM_BASE* (alamat API layanan) di Variables Railway.';
+async function callAm(path, params) {
+  const key = AM_KEY();
+  if (!key) throw new Error('NO_KEY');
+  const r = await axios.get(AM_BASE() + path, { params: { key, ...params }, timeout: 60000, validateStatus: () => true, headers: { 'User-Agent': UA } });
+  return readAm(r);
+}
+
+const AM_NO_KEY = '⚙️ Fitur AM Premium belum aktif: *AMPREM_KEY* belum diisi.\nPemilik bot: ambil key di dashboard Nexa, lalu isi di Railway → Variables dengan nama *AMPREM_KEY*.';
 
 async function cmdAmSend(sock, msg, jid, senderJid, text) {
-  const email = (text || '').trim().toLowerCase();
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
-    return sock.sendMessage(jid, { text: '📧 *.amsend <email>*\nContoh: *.amsend nama@gmail.com*\nMengirim permintaan verifikasi/aktivasi Amazon Prime ke email itu. Setelah email masuk, ketik *.amverif <link atau kode>*.\n\n_Pakai hanya untuk email milikmu atau yang pemiliknya sudah setuju._' }, { quoted: msg });
+  const email = ((text || '').match(EMAIL_RE) || [])[0]?.toLowerCase();
+  if (!email) {
+    return sock.sendMessage(jid, { text: '📧 *.amsend <email>*\nContoh: *.amsend nama@gmail.com*\nMengirim permintaan aktivasi AM Premium ke email itu. Setelah email masuk, salin link di dalamnya lalu ketik:\n*.amverif nama@gmail.com <link>*\n\n_Pakai hanya untuk email milikmu atau yang pemiliknya sudah setuju._' }, { quoted: msg });
   }
   if (tooMany('send:' + senderJid, 3, 60 * 60 * 1000)) return sock.sendMessage(jid, { text: '⏳ Maksimal 3 permintaan per jam. Coba lagi nanti.' }, { quoted: msg });
   try {
-    const c = AM();
-    const r = await callAm(c.sendPath, { [c.emailParam]: email });
+    const r = await callAm(AM_SEND_PATH(), { email });
     if (r.ok) lastEmail.set(senderJid, email);
-    await sock.sendMessage(jid, { text: r.ok ? `✅ Permintaan terkirim ke *${email}*\n${r.text}\n\nCek email (juga folder spam), lalu ketik *.amverif <link atau kode>*.` : `❌ Permintaan gagal (HTTP ${r.status}).\n${r.text}` }, { quoted: msg });
+    console.log(`[amsend] ${r.ok ? 'ok' : 'gagal'} status=${r.status}`);
+    await sock.sendMessage(jid, { text: r.ok ? `✅ Permintaan terkirim ke *${email}*\n${r.text}\n\nCek email (juga folder spam), salin link di dalamnya, lalu ketik:\n*.amverif ${email} <link>*` : `❌ Permintaan ditolak layanan (HTTP ${r.status}).\n${r.text}` }, { quoted: msg });
   } catch (e) {
-    await sock.sendMessage(jid, { text: e.message === 'NOT_CONFIGURED' ? AM_HELP_CONFIG : '❌ Gagal menghubungi layanan: ' + e.message }, { quoted: msg });
+    await sock.sendMessage(jid, { text: e.message === 'NO_KEY' ? AM_NO_KEY : '❌ Gagal menghubungi layanan: ' + e.message }, { quoted: msg });
   }
 }
 
+// .amverif <email> <link>  — email boleh dikosongkan kalau barusan pakai .amsend; link bisa juga dari pesan yang di-reply
 async function cmdAmVerif(sock, msg, jid, senderJid, text) {
-  const v = (text || '').trim();
-  if (!v) {
-    return sock.sendMessage(jid, { text: '🔑 *.amverif <link atau kode>*\nContoh: *.amverif 123456* atau *.amverif https://...*\nPakai link/kode konfirmasi yang masuk ke email setelah *.amsend*.' }, { quoted: msg });
+  const raw = String(text || '');
+  const link = (raw.match(/https?:\/\/\S+/) || [])[0];
+  const email = (raw.replace(link || '', ' ').match(EMAIL_RE) || [])[0]?.toLowerCase() || lastEmail.get(senderJid);
+  if (!link) {
+    return sock.sendMessage(jid, { text: '🔑 *.amverif <email> <link>*\nContoh: *.amverif nama@gmail.com https://…*\nLink-nya adalah link konfirmasi yang masuk ke email setelah *.amsend*. Email boleh dikosongkan kalau kamu baru saja memakai *.amsend*. Bisa juga reply pesan yang berisi link, lalu ketik *.amverif nama@gmail.com*.' }, { quoted: msg });
   }
+  if (!email) return sock.sendMessage(jid, { text: '📧 Emailnya belum ada. Tulis: *.amverif nama@gmail.com <link>*' }, { quoted: msg });
   if (tooMany('verif:' + senderJid, 6, 60 * 60 * 1000)) return sock.sendMessage(jid, { text: '⏳ Terlalu banyak percobaan verifikasi. Coba lagi nanti.' }, { quoted: msg });
   try {
-    const c = AM();
-    const params = { [c.codeParam]: v };
-    const em = lastEmail.get(senderJid);
-    if (em) params[c.emailParam] = em;
-    const r = await callAm(c.verifPath, params);
-    await sock.sendMessage(jid, { text: r.ok ? `✅ Verifikasi berhasil.\n${r.text}` : `❌ Verifikasi gagal (HTTP ${r.status}).\n${r.text}` }, { quoted: msg });
+    const r = await callAm(AM_VERIF_PATH(), { email, link });
+    console.log(`[amverif] ${r.ok ? 'ok' : 'gagal'} status=${r.status}`);
+    await sock.sendMessage(jid, { text: r.ok ? `✅ Verifikasi berhasil untuk *${email}*\n${r.text}` : `❌ Verifikasi ditolak layanan (HTTP ${r.status}).\n${r.text}` }, { quoted: msg });
   } catch (e) {
-    await sock.sendMessage(jid, { text: e.message === 'NOT_CONFIGURED' ? AM_HELP_CONFIG : '❌ Gagal menghubungi layanan: ' + e.message }, { quoted: msg });
+    await sock.sendMessage(jid, { text: e.message === 'NO_KEY' ? AM_NO_KEY : '❌ Gagal menghubungi layanan: ' + e.message }, { quoted: msg });
   }
 }
 
 module.exports = { cmdLahelu, cmdLirik, cmdAmSend, cmdAmVerif };
-  
+    

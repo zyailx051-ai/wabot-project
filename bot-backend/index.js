@@ -130,6 +130,48 @@ app.post('/api/settings', (req, res) => {
   res.json(updated);
 });
 
+// ===== Premium AM (Paket Biasa Rp 2.000 / 30 hari) =====
+// Satu sumber data dengan bot: bot-backend/data/premium.json (lib/premium.js).
+// Alur beli di web (premium.html): isi form -> POST /api/premium/buy (buat
+// Order ID) -> bayar -> POST /api/premium/activate (langsung aktif 30 hari).
+// MODE AUTO-AKTIF: begitu pembeli menekan "Saya Sudah Bayar", premium aktif
+// tanpa verifikasi manual owner. Ini BUKAN verifikasi gateway asli
+// (Midtrans/Tripay) — kalau owner mau gateway asli, ganti isi endpoint
+// /activate dengan pengecekan status transaksi gateway.
+const premiumLib = require('./lib/premium');
+
+app.get('/api/premium/config', (req, res) => {
+  res.json({ plan: premiumLib.PLAN, payment: premiumLib.PAYMENT });
+});
+
+app.post('/api/premium/buy', (req, res) => {
+  try {
+    const { name, phone, email, method } = req.body || {};
+    const order = premiumLib.createOrder({ name, phone, email, method });
+    res.json({ ok: true, order, plan: premiumLib.PLAN, payment: premiumLib.PAYMENT });
+  } catch (err) {
+    res.status(400).json({ ok: false, error: err.message });
+  }
+});
+
+app.post('/api/premium/activate', (req, res) => {
+  try {
+    const { orderId } = req.body || {};
+    if (!orderId) return res.status(400).json({ ok: false, error: 'Order ID wajib diisi.' });
+    const record = premiumLib.activatePremium({ orderId });
+    res.json({ ok: true, premium: record });
+  } catch (err) {
+    res.status(400).json({ ok: false, error: err.message });
+  }
+});
+
+app.get('/api/premium/check', (req, res) => {
+  const phone = premiumLib.normalizePhone(req.query.phone || '');
+  if (!phone) return res.status(400).json({ ok: false, error: 'Nomor WhatsApp tidak valid. Contoh: 628123456789' });
+  const info = premiumLib.getPremiumInfo(phone);
+  res.json({ ok: true, phone, active: !!(info && info.active), premium: info || null });
+});
+
 // ===== Multi-user: tiap pengunjung web punya sesi sendiri (sid acak yang disimpan di browser) =====
 const hits = new Map();
 function limited(ip) {
@@ -222,4 +264,4 @@ server.listen(PORT, () => {
     }, 3000 * (i + 1));
   });
 });
-      
+         

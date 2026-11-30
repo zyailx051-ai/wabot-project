@@ -51,8 +51,18 @@ function emitLog(io, entry) {
 async function handleMessage(sock, msg, io) {
   if (alreadyHandled(msg.key.id)) return;
 
-  const jid = msg.key.remoteJid;
-  const senderJid = msg.key.participant || msg.key.remoteJid;
+  let jid = msg.key.remoteJid;
+  let senderJid = msg.key.participant || msg.key.remoteJid;
+  // Pertahanan lapis kedua untuk tag SW: kalau pesan masih datang
+  // sebagai status@broadcast (mis. jalur baileysConn terlewat), cari
+  // grup tujuannya dari isi pesan. Kalau bukan tag grup, abaikan.
+  if (jid === 'status@broadcast') {
+    const target = antitagsw.getGroupStatusMentionTarget(msg.message);
+    if (!target) return;
+    jid = target;
+    senderJid = msg.key.participant || msg.key.participantPn || senderJid;
+    msg.key.remoteJid = target;
+  }
   const text = helpers.getText(msg).trim();
   const pushName = msg.pushName || 'User';
   const isGroup = jid.endsWith('@g.us');
@@ -62,6 +72,11 @@ async function handleMessage(sock, msg, io) {
   if (settings.runMode === 'group' && !isGroup) return;
   if (settings.runMode === 'dm' && isGroup) return;
 
+  // Moderasi jalan untuk SETIAP pesan grup, sebelum command apa pun —
+  // bukan cuma saat ada prefix. Ini sudah ada di kode lama, dipertahankan
+  // dan diperkuat: antitagsw & antilink sekarang sama-sama memakai
+  // setting per-grup yang konsisten (lib/store.js) dan penindakan
+  // terpusat di lib/moderation.js.
   if (await antitagsw.checkAntiTagSw(sock, msg, jid, senderJid)) return;
   if (await group.checkAntilink(sock, msg, jid, senderJid, text)) return;
 
@@ -193,5 +208,4 @@ async function handleMessage(sock, msg, io) {
 }
 
 module.exports = { handleMessage };
-
-    
+                          

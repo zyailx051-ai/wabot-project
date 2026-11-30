@@ -1,4 +1,5 @@
 const axios = require('axios');
+const premium = require('../lib/premium');
 
 const UA = 'Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Mobile Safari/537.36';
 
@@ -153,9 +154,110 @@ async function callAm(path, params) {
   return readAm(r);
 }
 
+// ===================== Gate Premium AM =====================
+// .amsend & .amverif HANYA untuk yang sudah beli Premium (Paket Biasa
+// Rp 2.000 / 30 hari). Owner bot & nomor bot sendiri selalu lolos.
+// Kalau belum premium / sudah habis, bot menolak dengan jelas + cara beli.
+function premiumWebUrl() {
+  const base = (process.env.PREMIUM_WEB_URL || '').replace(/\/$/, '');
+  if (base) return base;
+  const front = (process.env.FRONTEND_URL || '').replace(/\/$/, '');
+  if (front) return front + '/premium.html';
+  return 'premium.html (buka halaman Beli Premium di web bot)';
+}
+
+function premiumWallText(info) {
+  const p = premium.PLAN;
+  const lines = [
+    '💎 *Fitur ini khusus Premium*',
+    '',
+    'Fitur AM (.amsend & .amverif) hanya bisa dipakai kalau kamu sudah beli Premium.',
+    '',
+    `📦 *${p.name} — ${premium.formatRupiah(p.price)} / ${p.days} hari*`,
+    '• .amsend — kirim permintaan aktivasi AM ke email',
+    '• .amverif — verifikasi pakai link dari email',
+    '',
+    '🛒 *Cara beli:*',
+    `1. Buka: ${premiumWebUrl()}`,
+    '2. Isi nama, nomor WhatsApp, email, dan metode bayar (QRIS / DANA / GoPay)',
+    '3. Bayar Rp 2.000, lalu tekan "Saya Sudah Bayar" — Premium langsung aktif',
+    '',
+    'Atau ketik *.belipremium* untuk info lengkap, dan *.cekpremium* untuk cek statusmu.',
+  ];
+  if (info && info.expired) {
+    lines.splice(4, 0, `⏰ Premium kamu sudah habis pada ${premium.formatTanggal(info.expiresAt)}. Beli lagi untuk perpanjang.`, '');
+  }
+  return lines.join('\n');
+}
+
+async function requirePremium(sock, msg, jid, senderJid) {
+  if (premium.isOwnerNumber(sock, senderJid)) return true;
+  const info = premium.getPremiumInfo(senderJid);
+  if (info && info.active) return true;
+  await sock.sendMessage(jid, { text: premiumWallText(info) }, { quoted: msg });
+  return false;
+}
+
+// .belipremium — info harga & cara beli Premium
+async function cmdBeliPremium(sock, msg, jid, senderJid) {
+  const p = premium.PLAN;
+  const info = premium.getPremiumInfo(senderJid);
+  const status = info && info.active
+    ? `✅ Kamu sudah Premium sampai ${premium.formatTanggal(info.expiresAt)} (sisa ${info.daysLeft} hari).`
+    : info && info.expired
+      ? `⏰ Premium kamu habis pada ${premium.formatTanggal(info.expiresAt)}. Beli lagi untuk perpanjang.`
+      : 'Kamu belum Premium.';
+  await sock.sendMessage(jid, {
+    text: [
+      '💎 *Beli Premium AM*',
+      '',
+      `📦 *${p.name} — ${premium.formatRupiah(p.price)} / ${p.days} hari*`,
+      'Yang kamu dapat:',
+      '• .amsend — kirim permintaan aktivasi AM ke email',
+      '• .amverif — verifikasi pakai link dari email',
+      '',
+      `Status kamu: ${status}`,
+      '',
+      '🛒 *Cara beli:*',
+      `1. Buka: ${premiumWebUrl()}`,
+      '2. Isi: Nama, Nomor WhatsApp, Email, Metode bayar (QRIS / DANA / GoPay)',
+      `3. Bayar ${premium.formatRupiah(p.price)}, lalu tekan "Saya Sudah Bayar"`,
+      '4. Premium langsung aktif — .amsend bisa langsung dipakai',
+      '',
+      'Ketik *.cekpremium* untuk cek status Premium kamu.',
+    ].join('\n'),
+  }, { quoted: msg });
+}
+
+// .cekpremium / .premium — cek status Premium pengirim
+async function cmdCekPremium(sock, msg, jid, senderJid) {
+  const info = premium.getPremiumInfo(senderJid);
+  if (!info) {
+    return sock.sendMessage(jid, { text: '💎 Kamu belum Premium.\n\nBeli dulu: ketik *.belipremium* atau buka ' + premiumWebUrl() + `\nPaket Biasa cuma ${premium.formatRupiah(premium.PLAN.price)} / ${premium.PLAN.days} hari.` }, { quoted: msg });
+  }
+  if (info.active) {
+    return sock.sendMessage(jid, {
+      text: [
+        '💎 *Status Premium kamu: AKTIF ✅*',
+        '',
+        `📦 Paket: ${info.planName || premium.PLAN.name}`,
+        `📅 Aktif sampai: ${premium.formatTanggal(info.expiresAt)} (sisa ${info.daysLeft} hari)`,
+        info.email ? `📧 Email: ${info.email}` : '',
+        info.orderId ? `🧾 Order: ${info.orderId}` : '',
+        '',
+        'Kamu bisa langsung pakai:',
+        '.amsend <email> — kirim permintaan aktivasi',
+        '.amverif <email> <link> — verifikasi',
+      ].filter(Boolean).join('\n'),
+    }, { quoted: msg });
+  }
+  return sock.sendMessage(jid, { text: `💎 *Status Premium kamu: HABIS ⏰*\n\nHabis pada ${premium.formatTanggal(info.expiresAt)}.\nBeli lagi untuk perpanjang: ketik *.belipremium* atau buka ${premiumWebUrl()}` }, { quoted: msg });
+}
+
 const AM_NO_KEY = '⚙️ Fitur AM Premium belum aktif: *AMPREM_KEY* belum diisi.\nPemilik bot: ambil key di dashboard Nexa, lalu isi di Railway → Variables dengan nama *AMPREM_KEY*.';
 
 async function cmdAmSend(sock, msg, jid, senderJid, text) {
+  if (!(await requirePremium(sock, msg, jid, senderJid))) return; // 💎 gate Premium — cek dulu sebelum panggil API Nexa
   const email = ((text || '').match(EMAIL_RE) || [])[0]?.toLowerCase();
   if (!email) {
     return sock.sendMessage(jid, { text: '📧 *.amsend <email>*\nContoh: *.amsend nama@gmail.com*\nMengirim permintaan aktivasi AM Premium ke email itu. Setelah email masuk, salin link di dalamnya lalu ketik:\n*.amverif nama@gmail.com <link>*\n\n_Pakai hanya untuk email milikmu atau yang pemiliknya sudah setuju._' }, { quoted: msg });
@@ -173,6 +275,7 @@ async function cmdAmSend(sock, msg, jid, senderJid, text) {
 
 // .amverif <email> <link>  — email boleh dikosongkan kalau barusan pakai .amsend; link bisa juga dari pesan yang di-reply
 async function cmdAmVerif(sock, msg, jid, senderJid, text) {
+  if (!(await requirePremium(sock, msg, jid, senderJid))) return; // 💎 gate Premium — cek dulu sebelum panggil API Nexa
   const raw = String(text || '');
   const link = (raw.match(/https?:\/\/\S+/) || [])[0];
   const email = (raw.replace(link || '', ' ').match(EMAIL_RE) || [])[0]?.toLowerCase() || lastEmail.get(senderJid);
@@ -190,5 +293,5 @@ async function cmdAmVerif(sock, msg, jid, senderJid, text) {
   }
 }
 
-module.exports = { cmdLahelu, cmdLirik, cmdAmSend, cmdAmVerif };
-    
+module.exports = { cmdLahelu, cmdLirik, cmdAmSend, cmdAmVerif, cmdBeliPremium, cmdCekPremium };
+                            

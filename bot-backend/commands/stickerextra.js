@@ -84,6 +84,23 @@ function chunk(type, data) {
   return Buffer.concat([h, data, data.length & 1 ? Buffer.alloc(1) : Buffer.alloc(0)]);
 }
 
+// Apakah buffer WebP ini animasi (punya chunk ANIM)? Dipakai untuk
+// memisah pack: WhatsApp tidak membolehkan stiker statis dan animasi
+// dicampur dalam satu pack — pack campuran tidak bisa dipasang lewat
+// "Lihat pack stiker". Jadi stiker statis dan animasi dikirim sebagai
+// 2 pack berbeda (nama + ID pack berbeda), masing-masing maks 30.
+function isAnimatedWebp(webp) {
+  if (!webp || webp.length < 16 || webp.toString('ascii', 0, 4) !== 'RIFF' || webp.toString('ascii', 8, 12) !== 'WEBP') return false;
+  let off = 12;
+  while (off + 8 <= webp.length) {
+    const t = webp.toString('ascii', off, off + 4);
+    if (t === 'ANIM') return true;
+    const sz = webp.readUInt32LE(off + 4);
+    off += 8 + sz + (sz & 1);
+  }
+  return false;
+}
+
 function addExif(webp, exif, w = 512, h = 512) {
   if (webp.length < 16 || webp.toString('ascii', 0, 4) !== 'RIFF' || webp.toString('ascii', 8, 12) !== 'WEBP') return webp;
   const chunks = [];
@@ -229,7 +246,7 @@ async function cmdStickerTiktok(sock, msg, jid, argText) {
   const [linkPart, packPart] = String(argText || '').split('|');
   const url = ((linkPart || '').match(/https?:\/\/\S+/) || [])[0];
   if (!url || !/tiktok\.com/i.test(url)) {
-    return sock.sendMessage(jid, { text: '🎵 *.stcktiktok <link TikTok>*\nContoh: *.stcktiktok https://vt.tiktok.com/xxxxx*\nOpsional nama pack: *.stcktiktok <link> | Pack Lucu*\n\nBot mengambil stiker yang dipakai orang di komentar postingan itu, lalu mengirimnya sebagai satu pack.' }, { quoted: msg });
+    return sock.sendMessage(jid, { text: '🎵 *.stcktiktok <link TikTok>*\nContoh: *.stcktiktok https://vt.tiktok.com/xxxxx*\nOpsional nama pack: *.stcktiktok <link> | Pack Lucu*\n\nBot mengambil stiker yang dipakai orang di komentar postingan itu, lalu mengirimnya sebagai pack stiker (stiker statis dan animasi dipisah jadi 2 pack, karena WhatsApp tidak membolehkan keduanya dalam satu pack).' }, { quoted: msg });
   }
   const { resolveTiktokUrl, fetchBuffer } = require('./downloader');
   const fullUrl = await resolveTiktokUrl(url);
@@ -281,20 +298,42 @@ async function cmdStickerTiktok(sock, msg, jid, argText) {
 
   const pack = (packPart || '').trim().slice(0, 40) || 'Sticker TikTok';
   const author = (process.env.BOT_NAME || 'WaBot').slice(0, 30);
-  const exif = buildExif(pack, author, 'tt-' + awemeId + '-' + Date.now());
-  let n = 0;
-  for (const u of urls.slice(0, 30)) {
+  // DUA pack terpisah (statis vs animasi) — jangan dicampur, WhatsApp
+  // tidak membolehkan satu pack berisi keduanya.
+  const ts = Date.now();
+  const packAnim = (pack + ' 🎬').slice(0, 40);
+  const exifStatic = buildExif(pack, author, 'tt-' + awemeId + '-' + ts);
+  const exifAnim = buildExif(packAnim, author, 'tt-' + awemeId + '-' + ts + 'a');
+  let nStatic = 0;
+  let nAnim = 0;
+  for (const u of urls) {
+    if (nStatic >= 30 && nAnim >= 30) break;
     try {
-      const webp = addExif(await anyToSticker(await fetchBuffer(u, { Referer: 'https://www.tiktok.com/' })), exif);
-      await sock.sendMessage(jid, { sticker: webp }, { quoted: msg });
-      n++;
+      const webp = await anyToSticker(await fetchBuffer(u, { Referer: 'https://www.tiktok.com/' }));
+      const animated = isAnimatedWebp(webp);
+      if (animated && nAnim >= 30) continue;
+      if (!animated && nStatic >= 30) continue;
+      const out = addExif(webp, animated ? exifAnim : exifStatic);
+      await sock.sendMessage(jid, { sticker: out }, { quoted: msg });
+      if (animated) nAnim++; else nStatic++;
     } catch (e) {
       console.error('[stickertiktok] gagal satu stiker:', e.message);
     }
   }
-  await sock.sendMessage(jid, { text: n ? `✅ Pack *${pack}* — ${n} stiker dari komentar, semuanya sudah satu pack.\nCara simpan: tekan lama salah satu stiker di atas → Tambah ke favorit. WhatsApp nggak ngizinin bot langsung masukin pack ke HP lu, jadi tiap stiker tetap disimpan sekali.` : '❌ Stikernya ketemu tapi gagal diunduh/diubah.' }, { quoted: msg });
+  const n = nStatic + nAnim;
+  if (!n) return sock.sendMessage(jid, { text: '❌ Stikernya ketemu tapi gagal diunduh/diubah.' }, { quoted: msg });
+  let t = '';
+  if (nStatic && nAnim) {
+    t = `✅ Pack *${pack}* — ${nStatic} stiker statis\n✅ Pack *${packAnim}* — ${nAnim} stiker animasi`;
+  } else if (nAnim) {
+    t = `✅ Pack *${packAnim}* — ${nAnim} stiker animasi dari komentar`;
+  } else {
+    t = `✅ Pack *${pack}* — ${nStatic} stiker dari komentar`;
+  }
+  t += '\n\nCara pasang pack: ketuk salah satu stiker di atas → *Lihat pack stiker* → *Tambah*. Seluruh isi pack langsung masuk ke stiker HP lu, nggak perlu simpan satu-satu.';
+  await sock.sendMessage(jid, { text: t }, { quoted: msg });
 }
 
-module.exports = { cmdSaudio, cmdStickerTiktok, _test: { addExif, buildExif, collectStickerUrls, commentSources, apifyStickers } };
+module.exports = { cmdSaudio, cmdStickerTiktok, _test: { addExif, buildExif, isAnimatedWebp, collectStickerUrls, commentSources, apifyStickers } };
 
-      
+  

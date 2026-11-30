@@ -72,7 +72,7 @@ const SECTIONS = [
   ]],
   ['💎 AM PREMIUM', [
     [`${P}amsend <email>`, 'kirim permintaan aktivasi'],
-    [`${P}amverif <link/kode>`, 'verifikasi dari email'],
+    [`${P}amverif <email> <link>`, 'verifikasi pakai link email'],
   ]],
   ['🎮 GAME', [
     [`${P}uno help`, 'UNO bareng grup'],
@@ -132,4 +132,4 @@ module.exports = {
   handlePollVotes: async () => {},
   remember: () => {},
 };
-  
+      

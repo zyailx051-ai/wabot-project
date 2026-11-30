@@ -29,8 +29,6 @@ button,input{font:inherit;color:inherit}
 .btn.bad{background:transparent;border:1px solid #5a2c2c;color:var(--bad)}
 .btn.sm{padding:10px 16px;font-size:14px}
 .hidden{display:none!important}
-
-/* beranda */
 .hero{padding:44px 0 36px}
 .hero h1{font-size:clamp(56px,16vw,104px);font-weight:800;letter-spacing:-.05em}
 .hero p{font-size:19px;color:var(--mu);max-width:30ch;margin:16px 0 28px}
@@ -48,8 +46,6 @@ code,.cmd{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.88em;back
 .how{display:grid;gap:10px}
 .how p{margin:0;padding:14px 16px;background:var(--panel);border-radius:var(--r)}
 @media(min-width:640px){.feat{grid-template-columns:1fr 1fr;column-gap:28px}}
-
-/* sambungkan */
 .back{background:none;border:0;color:var(--mu);cursor:pointer;padding:6px 0;font-size:15px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:24px;margin:14px 0}
 .card h2{font-size:26px;margin-bottom:4px}
@@ -81,8 +77,6 @@ details p{color:var(--mu);margin:10px 0 0}
 h3{font-size:18px;margin:22px 0 12px}
 footer{padding:36px 0 44px;color:var(--mu);font-size:14px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
-
-/* iklan saluran */
 .ov{position:fixed;inset:0;background:rgba(3,8,6,.72);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:20px;z-index:50}
 .ov.hidden{display:none}
 .ad{width:min(420px,100%);background:linear-gradient(160deg,#142a21,#0e1914);border:1px solid #2c4a3b;border-radius:24px;padding:26px 24px;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,.5)}
@@ -92,7 +86,6 @@ footer{padding:36px 0 44px;color:var(--mu);font-size:14px}
 .ad .btn{width:100%;margin-top:10px}
 .ad .skip{background:none;border:0;color:var(--mu);margin-top:6px;padding:10px;cursor:pointer;width:100%;font-size:15px}
 .nav{display:flex;gap:8px;align-items:center}
-/* komunitas */
 #chat{display:flex;flex-direction:column;height:100dvh;padding-bottom:0}
 #chat .top{padding:12px 0}
 .chip{display:flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:4px 12px 4px 4px;cursor:pointer;max-width:48vw}
@@ -123,7 +116,6 @@ footer{padding:36px 0 44px;color:var(--mu);font-size:14px}
 .att{display:none;align-items:center;gap:8px;font-size:13px;color:var(--mu);padding:6px 4px}
 .att.on{display:flex}
 .att button{background:none;border:0;color:var(--bad);cursor:pointer;font-size:15px}
-/* profil */
 .sheet{width:min(420px,100%);max-height:92dvh;overflow:auto;background:#0a0a0c;border:1px solid #3a2f1a;border-radius:24px;box-shadow:0 24px 60px rgba(0,0,0,.6)}
 .ban{height:150px;background:#000 center/cover no-repeat;border-radius:24px 24px 0 0;position:relative}
 .ban .x{position:absolute;top:10px;right:10px;width:34px;height:34px;border-radius:50%;border:0;background:rgba(0,0,0,.55);color:#fff;font-size:18px;cursor:pointer}
@@ -275,7 +267,246 @@ footer{padding:36px 0 44px;color:var(--mu);font-size:14px}
   </div>
 </main>
 
-// ---- profil ----
+<!-- profil -->
+<div class="ov hidden" id="prof"><div class="sheet">
+  <div class="ban" id="ban"><button class="x" id="profX" aria-label="Tutup">✕</button></div>
+  <div class="pav" id="pav"><span id="pavI"></span><label id="pavL" title="Ganti foto">📷<input id="avFile" type="file" accept="image/*" hidden></label></div>
+  <div class="pb">
+    <div id="pEdit">
+      <label class="l" for="pName">Nama</label><input type="text" id="pName" maxlength="24">
+      <label class="l" for="pBio">Bio</label><input type="text" id="pBio" maxlength="80" placeholder="Ceritakan sedikit tentangmu">
+      <label class="l">Warna avatar</label><div class="sw" id="sw"></div>
+      <p class="err hidden" id="pErr"></p>
+      <button class="btn" id="pSave">Simpan profil</button>
+      <p class="nt">Semua pesan lewat grup chat. Tidak ada chat pribadi.</p>
+    </div>
+    <div id="pView" class="hidden"><h3 id="vName" style="text-align:center;margin:14px 0 4px"></h3><p class="rd" id="vBio"></p><p class="nt" id="vJoin"></p></div>
+  </div>
+</div></div>
+
+<!-- iklan saluran -->
+<div class="ov hidden" id="ad"><div class="ad" role="dialog" aria-label="Ikuti saluran WABOT">
+  <div class="ic">📢</div>
+  <h2>Ikuti saluran WABOT</h2>
+  <p>Biar tahu fitur baru apa yang bakal hadir berikutnya, kabar update, dan info bot lebih dulu.</p>
+  <a class="btn" id="adGo" href="#" target="_blank" rel="noopener">Ikuti saluran</a>
+  <button class="skip" id="adSkip">Lewati</button>
+</div></div>
+<script src="config.js"></script>
+<script>
+const API = "https://wabot-project-production.up.railway.app";
+const $ = (id) => document.getElementById(id);
+let sid; try { sid = localStorage.getItem("wabot_sid"); } catch (e) {}
+if (!sid) { sid = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2)).replace(/[^a-zA-Z0-9-]/g, ""); try { localStorage.setItem("wabot_sid", sid); } catch (e) {} }
+
+let method = "pair", state = "idle", hasSession = false;
+const views = ["vForm", "vPair", "vQr", "vOk", "vWait"];
+function show(v) { views.forEach((x) => $(x).classList.toggle("hidden", x !== v)); }
+function pill(s, t) { $("pill").dataset.s = s; $("pillTx").textContent = t; }
+function setErr(m) { $("err").textContent = m || ""; $("err").classList.toggle("hidden", !m); }
+function ctrl() { $("ctrl").classList.toggle("hidden", !(hasSession || state === "connected")); }
+
+let wd;
+function arm() {
+  clearTimeout(wd);
+  wd = setTimeout(() => { if (!$("vWait").classList.contains("hidden")) render("error", { message: "Kode belum muncul setelah 45 detik. Cek nomor lalu coba lagi, atau pakai kode QR." }); }, 45000);
+}
+function render(s, d = {}) {
+  state = s;
+  if (s !== "idle" && s !== "disconnected") clearTimeout(wd);
+  if (s === "connected") {
+    hasSession = true; show("vOk"); pill("ok", "Tersambung");
+    const n = d.user && d.user.id ? String(d.user.id).split(/[:@]/)[0] : "";
+    $("who").textContent = n ? "+" + n : "Nomormu";
+  } else if (s === "pairing_code") { show("vPair"); pill("wait", "Menunggu kode dimasukkan"); $("codeBox").textContent = (d.code || "").replace(/(.{4})(?=.)/, "$1-"); }
+  else if (s === "qr") { show("vQr"); pill("wait", "Menunggu QR dipindai"); $("qrImg").src = d.qr; }
+  else if (s === "error") { show("vForm"); pill("err", "Gagal"); setErr(d.message || "Terjadi kesalahan."); }
+  else if (s === "disconnected") { if (d.loggedOut) { hasSession = false; show("vForm"); pill("idle", "Sesi berakhir, tautkan ulang"); } else { show("vWait"); pill("wait", "Terputus, mencoba lagi…"); } }
+  else if (s === "stopped") { show("vForm"); pill("idle", "Dihentikan"); }
+  else { show(hasSession ? "vWait" : "vForm"); pill("idle", hasSession ? "Sesi tersimpan, belum jalan" : "Belum tersambung"); }
+  ctrl();
+}
+
+let seen = 0;
+function onEv(d) { if (!d) return; if (d.id) { if (d.id <= seen) return; seen = d.id; } if (d.hasSession) hasSession = true; render(d.status, d); }
+const socket = typeof io === "function" ? io(API, { query: { sid } }) : { on() {} };
+socket.on("connect", () => { if (state === "idle") pill("idle", "Belum tersambung"); });
+socket.on("connect_error", () => {});
+socket.on("status", onEv);
+const logLines = [];
+socket.on("log", (l) => { logLines.push(new Date().toLocaleTimeString("id-ID") + "  " + l); if (logLines.length > 25) logLines.shift(); const b = $("logbox"); b.textContent = logLines.join("\n"); b.scrollTop = b.scrollHeight; });
+socket.on("stats", (s) => countTo(s.totalLinked));
+
+let shown = 0;
+function countTo(n) {
+  n = Number(n) || 0; const from = shown, t0 = performance.now();
+  (function f(t) { const k = Math.min(1, (t - t0) / 700); shown = Math.round(from + (n - from) * k); $("count").textContent = shown.toLocaleString("id-ID"); if (k < 1) requestAnimationFrame(f); })(t0);
+}
+
+async function post(path, body) {
+  const r = await fetch(API + path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ sid, ...body }) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || "Permintaan gagal (" + r.status + ")");
+  return j;
+}
+
+$("startBtn").onclick = () => { $("home").classList.add("hidden"); $("connect").classList.remove("hidden"); scrollTo(0, 0); };
+$("backBtn").onclick = () => { $("connect").classList.add("hidden"); $("home").classList.remove("hidden"); scrollTo(0, 0); };
+function setMethod(m) { method = m; $("mPair").setAttribute("aria-pressed", m === "pair"); $("mQr").setAttribute("aria-pressed", m === "qr"); $("phoneBox").classList.toggle("hidden", m === "qr"); setErr(""); }
+$("mPair").onclick = () => setMethod("pair"); $("mQr").onclick = () => setMethod("qr");
+
+$("goBtn").onclick = async () => {
+  setErr("");
+  let num = $("num").value.replace(/\D/g, "").replace(/^0+/, "").replace(/^62/, "");
+  if (method === "pair" && num.length < 8) return setErr("Isi nomor WhatsApp yang valid, contoh: 81234567890");
+  $("goBtn").disabled = true; show("vWait"); pill("wait", "Menyiapkan koneksi…"); arm();
+  try { await post("/api/s/start", { method: method === "qr" ? "qr" : "pairing", phoneNumber: "62" + num }); }
+  catch (e) { render("error", { message: e.message }); }
+  $("goBtn").disabled = false;
+};
+document.querySelectorAll("[data-cancel]").forEach((b) => (b.onclick = async () => { try { await post("/api/s/stop", {}); } catch (e) {} render("stopped"); }));
+$("copyBtn").onclick = async () => { try { await navigator.clipboard.writeText($("codeBox").textContent.replace("-", "")); $("copyBtn").textContent = "Tersalin"; setTimeout(() => ($("copyBtn").textContent = "Salin kode"), 1500); } catch (e) {} };
+$("bStart").onclick = async () => { try { show("vWait"); pill("wait", "Menyiapkan koneksi…"); arm(); await post("/api/s/start", {}); } catch (e) { render("error", { message: e.message }); } };
+$("bStop").onclick = async () => { try { await post("/api/s/stop", {}); } catch (e) {} };
+$("bClear").onclick = async () => { if (!confirm("Hapus sesi? Kamu perlu menautkan ulang nanti.")) return; try { await post("/api/s/clear", {}); hasSession = false; render("idle"); } catch (e) { render("error", { message: e.message }); } };
+
+setInterval(async () => {
+  if ($("connect").classList.contains("hidden") || state === "connected") return;
+  try {
+    const s = await (await fetch(API + "/api/s/status?sid=" + encodeURIComponent(sid))).json();
+    if (s.logs && s.logs.length) { const b = $("logbox"); b.textContent = s.logs.join("\n"); b.scrollTop = b.scrollHeight; }
+    if (s.connected && state !== "connected") return render("connected", { user: s.user });
+    if (s.last) onEv(s.last);
+  } catch (e) {}
+}, 2500);
+
+fetch(API + "/api/stats").then((r) => r.json()).then((s) => countTo(s.totalLinked)).catch(() => {});
+fetch(API + "/api/s/status?sid=" + encodeURIComponent(sid)).then((r) => r.json()).then((s) => { if (s.hasSession) { hasSession = true; $("startBtn").textContent = "Buka panel bot"; } if (s.connected) render("connected", { user: s.user }); else render("idle"); }).catch(() => {});
+
+const CHANNEL_URL = ((window.WABOT_CONFIG || {}).channelUrl || "").trim();
+(function () {
+  let seenAd = false; try { seenAd = sessionStorage.getItem("wabot_ad") === "1"; } catch (e) {}
+  $("adGo").href = CHANNEL_URL;
+  const close = () => { $("ad").classList.add("hidden"); try { sessionStorage.setItem("wabot_ad", "1"); } catch (e) {} };
+  $("adGo").onclick = () => setTimeout(close, 300);
+  $("adSkip").onclick = close;
+  $("ad").onclick = (e) => { if (e.target === $("ad")) close(); };
+  const ready = /^https:\/\/(whatsapp\.com|chat\.whatsapp\.com)\//.test(CHANNEL_URL) && !/GANTI_DENGAN/.test(CHANNEL_URL);
+  if (!seenAd && ready) setTimeout(() => $("ad").classList.remove("hidden"), 700);
+})();
+
+const BANNER = "profile_banner.jpg";
+let pid; try { pid = localStorage.getItem("wabot_pid"); } catch (e) {}
+if (!pid) { pid = (crypto.randomUUID ? crypto.randomUUID() : Date.now() + "-" + Math.random().toString(16).slice(2) + "xxxxxxxxxxxxxxxx").replace(/[^a-zA-Z0-9-]/g, ""); try { localStorage.setItem("wabot_pid", pid); } catch (e) {} }
+
+let me = null, lastId = 0, cPollTimer = null, bugMode = false, cPending = null, cSending = false;
+const msgs = $("msgs"), seenIds = new Set();
+const COLORS = ["#3ddc97", "#f2b84b", "#ef6a6a", "#6aa8ef", "#c58bf0", "#ef8bc1", "#8be3ef"];
+const mediaUrl = (f) => API + "/media/" + f;
+
+function paintAv(el, p, big) {
+  el.style.background = "";
+  if (p.avatar) { el.style.backgroundImage = `url(${mediaUrl(p.avatar)})`; el.textContent = ""; }
+  else { el.style.backgroundImage = "none"; el.style.backgroundColor = p.color || "#3ddc97"; el.textContent = (p.name || "?").trim().charAt(0).toUpperCase(); }
+}
+function cShowMe() {
+  if (!me) return;
+  paintAv($("meAv"), me); $("meNm").textContent = me.name;
+}
+async function capi(path, opt) {
+  const r = await fetch(API + path, opt);
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || "Gagal (" + r.status + ")");
+  return j;
+}
+const cpost = (path, body) => capi(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ pid, ...body }) });
+
+function addMsg(m) {
+  if (seenIds.has(m.id)) return;
+  seenIds.add(m.id); lastId = Math.max(lastId, m.id);
+  const mine = me && m.uid === me.uid;
+  const row = document.createElement("div"); row.className = "m" + (mine ? " me" : "") + (m.bug ? " bug" : ""); row.dataset.id = m.id;
+  const av = document.createElement("div"); av.className = "av"; paintAv(av, m); av.style.cursor = "pointer"; av.onclick = () => openProfile(m.uid);
+  const bub = document.createElement("div"); bub.className = "bub";
+  const nm = document.createElement("div"); nm.className = "nm"; nm.style.color = m.color || "#3ddc97";
+  const n = document.createElement("span"); n.textContent = m.name; nm.appendChild(n); nm.onclick = () => openProfile(m.uid);
+  if (m.bug) { const t = document.createElement("span"); t.className = "tag"; t.textContent = "BUG"; nm.appendChild(t); }
+  bub.appendChild(nm);
+  if (m.text) { const t = document.createElement("div"); t.className = "tx"; t.textContent = m.text; bub.appendChild(t); }
+  if (m.media) {
+    const el = document.createElement(m.media.type === "video" ? "video" : "img");
+    el.src = mediaUrl(m.media.file); if (m.media.type === "video") { el.controls = true; el.preload = "metadata"; el.playsInline = true; } else { el.loading = "lazy"; el.alt = "Foto dari " + m.name; el.onclick = () => window.open(el.src, "_blank", "noopener"); }
+    bub.appendChild(el);
+  }
+  const tm = document.createElement("div"); tm.className = "tm"; tm.textContent = new Date(m.ts).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }); bub.appendChild(tm);
+  row.append(av, bub); msgs.appendChild(row);
+}
+async function cpoll(first) {
+  try {
+    const j = await capi("/api/chat/poll?after=" + lastId + "&pid=" + encodeURIComponent(pid));
+    const nearBottom = msgs.scrollHeight - msgs.scrollTop - msgs.clientHeight < 120;
+    if (j.me) { me = j.me; cShowMe(); }
+    j.messages.forEach(addMsg);
+    (j.deleted || []).forEach((id) => { const el = msgs.querySelector(`[data-id="${id}"]`); if (el) el.remove(); });
+    $("onl").textContent = Math.max(1, j.online || 1);
+    if (first || nearBottom) msgs.scrollTop = msgs.scrollHeight;
+  } catch (e) { $("onl").textContent = "?"; }
+}
+function cStartPoll() { cStopPoll(); cpoll(true); cPollTimer = setInterval(() => { if (!document.hidden) cpoll(false); }, 3000); }
+function cStopPoll() { clearInterval(cPollTimer); cPollTimer = null; }
+
+function openChat() {
+  $("home").classList.add("hidden"); $("connect").classList.add("hidden"); $("chat").classList.remove("hidden");
+  cStartPoll();
+  let seen = false; try { seen = localStorage.getItem("wabot_prof_seen") === "1"; } catch (e) {}
+  if (!seen) setTimeout(() => { openProfile(null); try { localStorage.setItem("wabot_prof_seen", "1"); } catch (e) {} }, 900);
+}
+$("goChat").onclick = openChat;
+$("chatBack").onclick = () => { cStopPoll(); $("chat").classList.add("hidden"); $("home").classList.remove("hidden"); scrollTo(0, 0); };
+$("tAll").onclick = () => { $("tAll").setAttribute("aria-pressed", "true"); $("tBug").setAttribute("aria-pressed", "false"); msgs.classList.remove("onlybug"); };
+$("tBug").onclick = () => { $("tBug").setAttribute("aria-pressed", "true"); $("tAll").setAttribute("aria-pressed", "false"); msgs.classList.add("onlybug"); };
+$("bugBtn").onclick = () => { bugMode = !bugMode; $("bugBtn").setAttribute("aria-pressed", bugMode); $("txt").placeholder = bugMode ? "Jelaskan bug yang kamu temukan…" : "Tulis pesan…"; };
+
+async function cShrink(file, max, square) {
+  const bmp = await createImageBitmap(file);
+  const k = square ? 1 : Math.min(1, max / Math.max(bmp.width, bmp.height));
+  const c = document.createElement("canvas");
+  if (square) { c.width = c.height = max; const s = Math.min(bmp.width, bmp.height); c.getContext("2d").drawImage(bmp, (bmp.width - s) / 2, (bmp.height - s) / 2, s, s, 0, 0, max, max); }
+  else { c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k); c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height); }
+  return await new Promise((r) => c.toBlob(r, "image/jpeg", 0.82));
+}
+async function cUpload(blob, kind) {
+  const r = await fetch(API + "/api/chat/upload", { method: "POST", headers: { "x-pid": pid, "x-kind": kind, "Content-Type": blob.type || "application/octet-stream" }, body: blob });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || (r.status === 413 ? "File terlalu besar." : "Unggah gagal (" + r.status + ")"));
+  return j;
+}
+$("file").onchange = async (e) => {
+  const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+  if (f.type.startsWith("video/") && f.size > 12 * 1024 * 1024) return alert("Video maksimal 12 MB.");
+  if (f.type.startsWith("image/") && f.type !== "image/gif") { try { cPending = await cShrink(f, 1280, false); } catch (er) { cPending = f; } } else cPending = f;
+  if (cPending.size > 12 * 1024 * 1024) { cPending = null; return alert("File terlalu besar."); }
+  $("attNm").textContent = "📎 " + (f.name || "lampiran").slice(0, 28) + " · " + (cPending.size / 1024 / 1024).toFixed(1) + " MB"; $("att").classList.add("on");
+};
+$("attX").onclick = () => { cPending = null; $("att").classList.remove("on"); };
+async function csend() {
+  if (cSending) return;
+  const text = $("txt").value.trim();
+  if (!text && !cPending) return;
+  cSending = true; $("sendBtn").disabled = true;
+  try {
+    let media = null;
+    if (cPending) { $("sendBtn").textContent = "Unggah…"; media = await cUpload(cPending, "media"); }
+    await cpost("/api/chat/send", { text, bug: bugMode, media: media ? { url: media.url } : null });
+    $("txt").value = ""; cPending = null; $("att").classList.remove("on");
+    if (bugMode) $("bugBtn").click();
+    await cpoll(false); msgs.scrollTop = msgs.scrollHeight;
+  } catch (e) { alert(e.message); }
+  cSending = false; $("sendBtn").disabled = false; $("sendBtn").textContent = "Kirim";
+}
+$("sendBtn").onclick = csend;
+$("txt").onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); csend(); } };
+
 let draftAvatar, draftColor;
 $("ban").style.backgroundImage = `url(${BANNER})`;
 function buildSwatches() { $("sw").innerHTML = ""; COLORS.forEach((c) => { const b = document.createElement("button"); b.style.background = c; b.setAttribute("aria-label", "Warna " + c); b.setAttribute("aria-pressed", c === draftColor); b.onclick = () => { draftColor = c; buildSwatches(); paintPav(); }; $("sw").appendChild(b); }); }
@@ -317,4 +548,4 @@ $("pSave").onclick = async () => {
 };
 </script>
 </body>
-</html>
+  </html>

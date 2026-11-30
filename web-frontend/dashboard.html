@@ -4,6 +4,17 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <title>Pengaturan Bot</title>
+<script src="config.js"></script>
+<script>
+// Guard login: dashboard hanya untuk yang sudah login.
+// Kalau belum ada sesi, lempar ke login.html?next=dashboard.html.
+(function () {
+  try {
+    var s = JSON.parse(localStorage.getItem("wabot_session") || "null");
+    if (!s || !s.email) location.replace("login.html?next=dashboard.html");
+  } catch (e) { location.replace("login.html?next=dashboard.html"); }
+})();
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -62,7 +73,15 @@
   .savebar { position: sticky; bottom: 0; padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px)); background: var(--bg1); border-top: 1px solid var(--border); }
   button.action { width: 100%; padding: 13px; border-radius: 12px; border: none; background: linear-gradient(135deg, var(--accent), var(--accent-dark)); color: #fff; font-size: 1rem; font-weight: 600; cursor: pointer; }
   button.action:disabled { opacity: 0.5; }
-  .toast { text-align: center; font-size: 0.8rem; color: var(--muted); margin-top: 8px; min-height: 16px; }
+  .field{width:100%;padding:12px 14px;border:1px solid var(--border);border-radius:12px;background:var(--bg1);color:var(--text);font-size:1rem;outline:0}
+  .field:focus{border-color:var(--accent)}
+  .btn2{display:inline-block;padding:11px 18px;border-radius:12px;border:0;background:linear-gradient(135deg,var(--accent),var(--accent-dark));color:#fff;font-weight:600;cursor:pointer;text-decoration:none;font-size:.9rem}
+  .btn2.gold{background:linear-gradient(135deg,#d4aa5c,#b88a3c);color:#1a1204}
+  .btn2.ghost{background:transparent;border:1px solid var(--border);color:var(--text)}
+  .kv{font-size:.88rem;line-height:1.7}
+  .kv b{color:var(--text)}
+  .msg{font-size:.85rem;margin:8px 0 0;min-height:18px}
+  .msg.ok{color:var(--accent-dark)} .msg.err{color:var(--danger)}
 </style>
 </head>
 <body>
@@ -72,11 +91,35 @@
   </div>
 
   <div class="wrap">
+    <!-- PROFIL AKUN (dari sesi login) -->
+    <div class="card">
+      <h3>👤 Profil Akun</h3>
+      <p class="desc">Akun ini tersimpan di browser kamu (login di login.html).</p>
+      <div class="kv">
+        <div>Nama: <b id="profName">—</b></div>
+        <div>Email: <b id="profEmail">—</b></div>
+      </div>
+      <p class="desc" style="margin:14px 0 6px">Ganti nama (nama baru langsung tersimpan dan dipakai di beranda):</p>
+      <input class="field" type="text" id="newName" maxlength="50" placeholder="Nama baru">
+      <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+        <button class="btn2" id="btnRename">💾 Simpan Nama</button>
+        <button class="btn2 ghost" id="btnLogout">🚪 Keluar</button>
+      </div>
+      <p class="msg" id="profMsg"></p>
+    </div>
+
+    <!-- PREMIUM AKTIF -->
     <div class="card" style="border-color:#d4aa5c">
-      <h3>💎 AM Premium — Rp 2.000 / 30 hari</h3>
-      <p class="desc">Fitur <b>.amsend</b> dan <b>.amverif</b> hanya untuk nomor yang sudah beli Premium. Pembeli bisa beli sendiri di halaman Premium — langsung aktif setelah bayar, tanpa verifikasi manual.</p>
-      <a href="premium.html" style="display:inline-block;padding:11px 18px;border-radius:12px;background:linear-gradient(135deg,#d4aa5c,#b88a3c);color:#1a1204;font-weight:600;text-decoration:none">Buka Halaman Beli Premium</a>
-      <p class="desc" style="margin:10px 0 0">Ubah harga / QRIS / nomor DANA &amp; GoPay di <b>web-frontend/config.js</b> (WABOT_CONFIG.PREMIUM) dan <b>bot-backend/lib/premium.js</b>.</p>
+      <h3>💎 Premium Saya</h3>
+      <p class="desc">Cek paket Premium yang aktif di nomor WhatsApp kamu. Fitur <b>.amsend</b> dan <b>.amverif</b> hanya untuk nomor yang sudah beli Premium.</p>
+      <input class="field" type="tel" id="premPhone" inputmode="numeric" placeholder="628123456789">
+      <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+        <button class="btn2 gold" id="btnPremCheck">Cek Premium</button>
+        <a class="btn2 ghost" href="premium.html">Beli / Perpanjang Premium</a>
+      </div>
+      <div class="kv" id="premResult" style="margin-top:12px"></div>
+      <p class="msg" id="premMsg"></p>
+      <p class="desc" style="margin:10px 0 0">Paket Biasa Rp 2.000 / 30 hari · Paket Standar Rp 5.000 / 30 hari. Ubah harga / QRIS / nomor DANA &amp; GoPay di <b>web-frontend/config.js</b> dan <b>bot-backend/lib/premium.js</b>.</p>
     </div>
 
     <div class="card">
@@ -117,9 +160,78 @@
   </div>
 
 <script>
-  const BACKEND_URL = "https://wabot-project-production.up.railway.app";
+  const BACKEND_URL = ((window.WABOT_CONFIG && (window.WABOT_CONFIG.apiBase || (window.WABOT_CONFIG.PREMIUM || {}).apiBase)) || "https://wabot-project-production.up.railway.app");
   const toggleEnabled = document.getElementById("toggleEnabled");
   const toast = document.getElementById("toast");
+
+  // ---------- PROFIL (sesi login localStorage) ----------
+  function getSession() { try { return JSON.parse(localStorage.getItem("wabot_session") || "null"); } catch (e) { return null; } }
+  function renderProfile() {
+    const s = getSession();
+    document.getElementById("profName").textContent = (s && s.name) || "—";
+    document.getElementById("profEmail").textContent = (s && s.email) || "—";
+    document.getElementById("newName").value = (s && s.name) || "";
+  }
+  document.getElementById("btnRename").onclick = () => {
+    const msg = document.getElementById("profMsg");
+    const s = getSession();
+    const name = document.getElementById("newName").value.trim();
+    if (!s) { msg.textContent = "Sesi tidak ditemukan, silakan login ulang."; msg.className = "msg err"; return; }
+    if (!name) { msg.textContent = "Nama baru wajib diisi."; msg.className = "msg err"; return; }
+    // Update sesi DAN data user di wabot_users supaya nama baru dipakai
+    // di mana-mana (beranda mengambil nama dari wabot_session).
+    s.name = name;
+    localStorage.setItem("wabot_session", JSON.stringify(s));
+    try {
+      const users = JSON.parse(localStorage.getItem("wabot_users") || "[]");
+      const u = users.find((x) => x.email === s.email);
+      if (u) { u.name = name; localStorage.setItem("wabot_users", JSON.stringify(users)); }
+    } catch (e) {}
+    renderProfile();
+    msg.textContent = "✅ Nama berhasil diganti jadi \"" + name + "\".";
+    msg.className = "msg ok";
+  };
+  document.getElementById("btnLogout").onclick = () => {
+    try { localStorage.removeItem("wabot_session"); } catch (e) {}
+    location.replace("login.html");
+  };
+
+  // ---------- PREMIUM AKTIF ----------
+  const fmtDate = (iso) => { try { return new Date(iso).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" }); } catch (e) { return iso; } };
+  function normPhone(v) {
+    let d = String(v || "").replace(/\D/g, "");
+    if (d.startsWith("0")) d = "62" + d.slice(1);
+    if (d.startsWith("8")) d = "62" + d;
+    return d;
+  }
+  document.getElementById("btnPremCheck").onclick = async () => {
+    const msg = document.getElementById("premMsg");
+    const out = document.getElementById("premResult");
+    msg.textContent = ""; msg.className = "msg"; out.innerHTML = "";
+    const phone = normPhone(document.getElementById("premPhone").value);
+    if (phone.length < 10 || phone.length > 15) { msg.textContent = "Nomor WhatsApp tidak valid. Contoh: 628123456789"; msg.className = "msg err"; return; }
+    msg.textContent = "Mengecek…";
+    try {
+      const r = await fetch(BACKEND_URL + "/api/premium/check?phone=" + encodeURIComponent(phone));
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.error || "Gagal cek status.");
+      if (j.active && j.premium) {
+        out.innerHTML = "✅ <b>Premium AKTIF</b><br>Paket: <b>" + (j.premium.planName || "-") + "</b><br>Aktif sampai: <b>" + fmtDate(j.premium.expiresAt) + "</b><br>Sisa: <b>" + (j.premium.daysLeft != null ? j.premium.daysLeft : "?") + " hari</b>";
+        msg.textContent = "";
+      } else if (j.premium) {
+        out.innerHTML = "⏰ Premium kamu (" + (j.premium.planName || "") + ") sudah <b>HABIS</b> pada " + fmtDate(j.premium.expiresAt) + ".";
+        msg.textContent = "";
+      } else {
+        out.innerHTML = "Nomor ini <b>belum Premium</b>.";
+        msg.textContent = "";
+      }
+    } catch (e) {
+      msg.textContent = "❌ Gagal cek: " + e.message;
+      msg.className = "msg err";
+    }
+  };
+
+  renderProfile();
 
   function markActiveOption(value) {
     document.querySelectorAll(".option").forEach((el) => {
@@ -164,5 +276,5 @@
   loadSettings();
 </script>
 </body>
-  </html>
-  
+      </html>
+                          

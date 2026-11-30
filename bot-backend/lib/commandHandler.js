@@ -153,6 +153,9 @@ async function handleMessage(sock, msg, io) {
     lyrics: () => extra2.cmdLirik(sock, msg, jid, argText),
     amsend: () => extra2.cmdAmSend(sock, msg, jid, senderJid, argText),
     amverif: () => extra2.cmdAmVerif(sock, msg, jid, senderJid, `${argText} ${(() => { const q = helpers.getQuoted(msg); return q ? helpers.getText(q) : ''; })()}`),
+    belipremium: () => extra2.cmdBeliPremium(sock, msg, jid, senderJid),
+    cekpremium: () => extra2.cmdCekPremium(sock, msg, jid, senderJid),
+    premium: () => extra2.cmdCekPremium(sock, msg, jid, senderJid),
     wink: () => aiimage.cmdWinkApi(sock, msg, jid, argText, enhance, false),
     remini: () => aiimage.cmdWinkApi(sock, msg, jid, argText, enhance, true),
     toanime: () => aiimage.cmdToAnime(sock, msg, jid),
@@ -208,4 +211,4 @@ async function handleMessage(sock, msg, io) {
 }
 
 module.exports = { handleMessage };
-                          
+    

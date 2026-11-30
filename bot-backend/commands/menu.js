@@ -83,6 +83,9 @@ const SECTIONS = [
     [`${P}belipremium`, 'beli Premium Rp 2.000 / 30 hari'],
     [`${P}cekpremium`, 'cek status Premium kamu'],
   ]],
+  ['📢 SALURAN', [
+    [`${P}reactch <link> [emoji]`, 'react manual ke postingan channel (owner)'],
+  ]],
   ['🎮 GAME', [
     [`${P}uno help`, 'UNO bareng grup'],
     [`${P}kuis <tema>`, 'kuis horror/anime/bola'],
@@ -145,4 +148,4 @@ module.exports = {
   handlePollVotes: async () => {},
   remember: () => {},
 };
-    
+  

@@ -40,11 +40,15 @@ let rcBadUntil = 0;
 
 async function rcPickModel() {
   if (rcModel) return rcModel;
-  const { data } = await axios.get(RC_BASE + '/models', { headers: RC_KEY ? { Authorization: 'Bearer ' + RC_KEY } : {}, timeout: 10000 });
-  const list = data?.data || data?.models || [];
-  const first = list[0]?.id || list[0]?.name || list[0];
-  if (!first) throw new Error('daftar model kosong');
-  rcModel = String(first);
+  try {
+    const { data } = await axios.get(RC_BASE + '/models', { headers: RC_KEY ? { Authorization: 'Bearer ' + RC_KEY } : {}, timeout: 10000 });
+    const list = data?.data || data?.models || [];
+    const first = list[0]?.id || list[0]?.name || list[0];
+    if (first) rcModel = String(first);
+  } catch (e) {
+    if (e.response?.status === 401 || e.response?.status === 403) throw e; // key salah
+  }
+  if (!rcModel) rcModel = 'gpt-4o-mini'; // /models tidak tersedia: pakai nama umum (atau isi RUNCOMPUTER_MODEL)
   console.log('[chatai] model RunComputer dipakai:', rcModel);
   return rcModel;
 }
@@ -72,37 +76,51 @@ async function askNexa(hist, userText) {
   return String(out).trim();
 }
 
+const short = (e) => {
+  const st = e.response?.status;
+  const m = e.response?.data?.error?.message || e.response?.data?.message || e.message || '';
+  return (st ? 'HTTP ' + st : '') + (st && m ? ' ' : '') + String(m).replace(/\s+/g, ' ').slice(0, 60);
+};
+
+// sumber cadangan tanpa API key
+async function askPollinations(hist, userText) {
+  const prompt = buildPrompt(hist, userText).slice(0, 3500);
+  const { data } = await axios.get('https://text.pollinations.ai/' + encodeURIComponent(prompt), { params: { model: 'openai' }, timeout: 25000, responseType: 'text', transformResponse: (x) => x });
+  const out = typeof data === 'string' ? data.trim() : '';
+  if (out.length < 2 || /^\s*[{<]/.test(out)) throw new Error('respons tidak valid');
+  return out;
+}
+
 async function askAI(key, userText) {
   const hist = history.get(key) || [];
   history.set(key, hist);
   let reply = null;
-  let lastErr;
+  const fails = [];
 
-  if (RC_KEY && Date.now() > rcBadUntil) {
-    for (let i = 0; i < 2 && !reply; i++) {
-      try { reply = await askRunComputer(hist, userText); }
+  const sources = [];
+  if (RC_KEY && Date.now() > rcBadUntil) sources.push(['RunComputer', () => askRunComputer(hist, userText), 2]);
+  else if (!RC_KEY) fails.push('RunComputer: API key belum diisi');
+  else fails.push('RunComputer: key ditolak (cek RUNCOMPUTER_API_KEY)');
+  sources.push(['Nexa', () => askNexa(hist, userText), 2]);
+  sources.push(['Pollinations', () => askPollinations(hist, userText), 1]);
+
+  for (const [name, fn, tries] of sources) {
+    for (let i = 0; i < tries && !reply; i++) {
+      try { reply = await fn(); }
       catch (e) {
-        lastErr = e;
         const st = e.response?.status;
-        console.error(`[chatai] RunComputer percobaan ${i + 1} gagal:`, st || '', e.response?.data?.error?.message || e.message);
-        if (st === 401 || st === 403) { rcBadUntil = Date.now() + 5 * 60 * 1000; break; } // key salah: jangan diulang terus
-        if (st === 404) rcModel = process.env.RUNCOMPUTER_MODEL || ''; // model berubah: pilih ulang
-        await new Promise((r) => setTimeout(r, 600));
+        console.error(`[chatai] ${name} percobaan ${i + 1} gagal:`, short(e));
+        if (name === 'RunComputer') {
+          if (st === 401 || st === 403) { rcBadUntil = Date.now() + 5 * 60 * 1000; fails.push('RunComputer: key ditolak (HTTP ' + st + ')'); break; }
+          if (st === 404) rcModel = process.env.RUNCOMPUTER_MODEL || '';
+        }
+        if (i === tries - 1) fails.push(`${name}: ${short(e)}`);
+        else await new Promise((r) => setTimeout(r, 500));
       }
     }
-  } else if (!RC_KEY) {
-    console.warn('[chatai] RUNCOMPUTER_API_KEY belum diisi, pakai API Nexa');
+    if (reply) break;
   }
-
-  for (let i = 0; i < 3 && !reply; i++) {
-    try { reply = await askNexa(hist, userText); }
-    catch (e) {
-      lastErr = e;
-      console.error(`[chatai] Nexa percobaan ${i + 1} gagal:`, e.response?.status || '', e.message);
-      await new Promise((r) => setTimeout(r, 1000));
-    }
-  }
-  if (!reply) throw lastErr || new Error('AI gagal');
+  if (!reply) { const err = new Error('AI gagal'); err.details = fails; throw err; }
   hist.push({ role: 'user', text: userText }, { role: 'ai', text: reply });
   while (hist.length > MAX_TURNS) hist.shift();
   return reply;
@@ -119,9 +137,9 @@ async function cmdAsk(sock, msg, jid, senderJid, text) {
     await sendReply(sock, jid, msg, reply);
     await react(sock, msg, '🤖');
   } catch (e) {
-    console.error('[ai] gagal total:', e.message);
+    console.error('[ai] gagal total:', (e.details || [e.message]).join(' | '));
     await react(sock, msg, '❌');
-    await sendReply(sock, jid, msg, '❌ AI-nya lagi nggak bisa jawab, coba lagi sebentar ya.');
+    await sendReply(sock, jid, msg, '❌ AI gagal menjawab.\n' + (e.details || [e.message]).map((d) => '• ' + d).join('\n') + '\n\nPemilik bot: isi *RUNCOMPUTER_API_KEY* di Variables Railway supaya AI stabil.');
   }
 }
 
@@ -184,3 +202,4 @@ async function handleChatAi(sock, msg, jid, senderJid, text) {
 
 module.exports = { cmdChatAi, cmdAsk, handleChatAi, isOwnReply };
 
+  

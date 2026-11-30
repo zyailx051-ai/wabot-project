@@ -18,113 +18,118 @@
 })();
 </script>
 <meta name="description" content="WaBot: bot WhatsApp untuk stiker, download video, AI, game, dan alat grup. Sambungkan nomormu dalam hitungan detik.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.8.1/socket.io.min.js"></script>
 <style>
-:root{--bg:#07120e;--bg2:#0b1d15;--panel:#10231b;--panel2:#0c1b14;--line:#1f3a2e;--line2:#2c5242;--tx:#eef6f1;--mu:#9db8ab;--mu2:#7f978b;--ac:#25d366;--ac-dk:#1da851;--acd:#03230f;--gold:#d4aa5c;--gold2:#b88a3c;--gold-bg:#2b2113;--gold-line:#4a3a1a;--warn:#f2b84b;--bad:#f26d6d;--r:16px;--r-lg:22px;--sh:0 10px 28px rgba(0,0,0,.35)}
+:root{--bg:#000000;--bg2:#0a0f0c;--panel:#1c1c1e;--panel2:#2c2c2e;--line:rgba(255,255,255,.12);--line2:rgba(255,255,255,.24);--tx:#f5f5f7;--mu:#98989d;--mu2:#8e8e93;--ac:#25d366;--ac-dk:#1da851;--acd:#03230f;--ios-gray:rgba(118,118,128,.24);--ios-gray2:#636366;--gold:#d4aa5c;--gold2:#b88a3c;--gold-bg:#2b2113;--gold-line:#4a3a1a;--warn:#ffd60a;--bad:#ff453a;--r:16px;--r-lg:20px;--sh:0 10px 28px rgba(0,0,0,.5);color-scheme:dark}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
-body{margin:0;background:radial-gradient(1000px 520px at 50% -12%,#0f2c21,var(--bg) 62%);background-attachment:fixed;color:var(--tx);font:16px/1.6 "DM Sans",system-ui,sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
-h1,h2,h3{font-family:"Bricolage Grotesque","DM Sans",sans-serif;line-height:1.15;margin:0}
-.wrap{max-width:720px;margin:0 auto;padding:0 20px}
+body{margin:0;background:#000;color:var(--tx);font:16px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display",system-ui,"Segoe UI",Roboto,sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);-webkit-tap-highlight-color:transparent}
+body::before{content:"";position:fixed;inset:0;background:radial-gradient(1000px 520px at 50% -12%,rgba(15,44,33,.55),transparent 62%);pointer-events:none}
+h1,h2,h3{font-family:inherit;line-height:1.2;margin:0;font-weight:700;letter-spacing:-.02em}
+.wrap{max-width:720px;margin:0 auto;padding:0 16px;position:relative}
 main{animation:fadeUp .4s ease both}
 @keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
 @keyframes fadeIn{from{opacity:0}to{opacity:1}}
-button,input{font:inherit;color:inherit}
+button,input,textarea{font:inherit;color:inherit}
 :focus-visible{outline:2px solid var(--ac);outline-offset:2px}
-.top{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:18px 0}
-.logo{font-family:"Bricolage Grotesque";font-weight:800;font-size:20px;letter-spacing:-.02em}
+svg.ic{width:20px;height:20px;flex:none;vertical-align:-4px}
+.top{position:sticky;top:0;z-index:20;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;background:rgba(0,0,0,.72);backdrop-filter:blur(20px) saturate(180%);-webkit-backdrop-filter:blur(20px) saturate(180%)}
+.logo{font-weight:800;font-size:20px;letter-spacing:-.02em}
 .logo i{color:var(--ac);font-style:normal}
-.btn{text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:999px;min-height:48px;padding:13px 24px;font-weight:700;cursor:pointer;background:var(--ac);color:var(--acd);transition:transform .2s ease,box-shadow .2s ease,background .2s ease,opacity .2s ease}
-.btn:hover{transform:translateY(-1px);box-shadow:0 8px 20px rgba(0,0,0,.35);background:#2fe374}
+.btn{text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:999px;min-height:50px;padding:0 24px;font-weight:600;font-size:17px;cursor:pointer;background:var(--ac);color:var(--acd);transition:transform .2s ease,box-shadow .2s ease,background .2s ease,opacity .2s ease}
+.btn:hover{transform:translateY(-1px);box-shadow:0 8px 20px rgba(0,0,0,.4);background:#2fe374}
 .btn:active{transform:scale(.97);box-shadow:none}
 .btn:disabled{opacity:.5;cursor:not-allowed;transform:none;box-shadow:none}
-.btn.ghost{background:rgba(255,255,255,.04);border:1px solid var(--line);color:var(--tx)}
-.btn.ghost:hover{background:rgba(255,255,255,.08);border-color:var(--line2)}
+.btn.ghost{background:var(--ios-gray);color:var(--tx)}
+.btn.ghost:hover{background:rgba(118,118,128,.36)}
 .btn.gold{background:linear-gradient(135deg,#e0bc72,#c39a45);color:#1a1204}
 .btn.gold:hover{background:linear-gradient(135deg,#e8c87f,#cfa54e)}
 .btn.warn{background:var(--warn);color:#2b1d00}
-.btn.warn:hover{background:#f7c65e}
-.btn.bad{background:transparent;border:1px solid #5a2c2c;color:var(--bad)}
-.btn.bad:hover{border-color:var(--bad);background:rgba(242,109,109,.08)}
-.btn.sm{min-height:40px;padding:9px 16px;font-size:14px}
+.btn.warn:hover{background:#ffdd33}
+.btn.bad{background:rgba(255,69,58,.14);color:var(--bad)}
+.btn.bad:hover{background:rgba(255,69,58,.22)}
+.btn.sm{min-height:40px;padding:0 16px;font-size:15px}
 .hidden{display:none!important}
 
 /* beranda */
-.hero{padding:44px 0 36px}
-.hero h1{font-size:clamp(56px,16vw,104px);font-weight:800;letter-spacing:-.05em}
-.hero p{font-size:19px;color:var(--mu);max-width:34ch;margin:16px 0 28px}
+.hero{padding:28px 0 24px}
+.hero h1{font-size:34px;font-weight:700;letter-spacing:-.02em}
+.hero p{font-size:17px;color:var(--mu);max-width:34ch;margin:10px 0 20px}
 .hero .cta{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-.count{margin-top:20px;color:var(--mu);font-size:15px}
-.count b{color:var(--tx);font-size:22px;font-family:"Bricolage Grotesque";margin-right:4px}
-.sec{padding:34px 0;border-top:1px solid var(--line)}
-.sec>h2{font-size:26px;margin-bottom:6px}
-.sec>.sub{color:var(--mu);margin:0 0 20px}
-.feat{display:grid;gap:0}
-.feat div{display:grid;grid-template-columns:1fr;gap:2px;padding:14px 0 14px 16px;border-left:3px solid var(--line);border-radius:0 12px 12px 0;transition:border-color .2s ease,background .2s ease}
-.feat div:hover{border-color:var(--ac);background:rgba(37,211,102,.05)}
-.feat b{font-size:17px}
+.count{margin-top:16px;color:var(--mu);font-size:15px}
+.count b{color:var(--tx);font-size:20px;margin-right:4px}
+.sec{padding:24px 0;border-top:1px solid var(--line)}
+.sec>h2{font-size:22px;margin-bottom:4px}
+.sec>.sub{color:var(--mu);margin:0 0 16px;font-size:15px}
+.feat{background:var(--panel);border:1px solid var(--line);border-radius:var(--r-lg);overflow:hidden}
+.feat div{display:grid;grid-template-columns:44px 1fr;gap:12px;align-items:start;padding:14px 16px}
+.feat div+div{border-top:1px solid var(--line)}
+.fic{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:rgba(37,211,102,.14);color:var(--ac);grid-row:span 2}
+.fic svg{width:24px;height:24px}
+.feat b{font-size:17px;display:block}
 .feat span{color:var(--mu);font-size:15px}
-code,.cmd{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.88em;background:#0d1d15;border:1px solid var(--line);border-radius:6px;padding:1px 6px;color:var(--ac)}
-.how{display:grid;gap:10px}
-.how p{margin:0;padding:16px 18px;background:linear-gradient(180deg,var(--panel),var(--panel2));border:1px solid var(--line);border-radius:var(--r)}
-@media(min-width:640px){.feat{grid-template-columns:1fr 1fr;column-gap:28px}}
+code,.cmd{font-family:ui-monospace,SF Mono,Menlo,Consolas,monospace;font-size:.88em;background:#0d1d15;border:1px solid var(--line);border-radius:6px;padding:1px 6px;color:var(--ac)}
+.how{display:grid;gap:0;background:var(--panel);border:1px solid var(--line);border-radius:var(--r-lg);overflow:hidden}
+.how p{margin:0;padding:14px 16px}
+.how p+p{border-top:1px solid var(--line)}
 
 /* sambungkan */
-.back{background:none;border:0;color:var(--mu);cursor:pointer;padding:6px 0;font-size:15px}
-.back:hover{color:var(--tx)}
-.card{background:linear-gradient(180deg,var(--panel),var(--panel2));border:1px solid var(--line);border-radius:var(--r-lg);padding:24px;margin:14px 0;box-shadow:var(--sh)}
-.card h2{font-size:26px;margin-bottom:4px}
-.card .sub{color:var(--mu);margin:0 0 20px}
-.seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:#08130e;border:1px solid var(--line);border-radius:12px;padding:4px;margin-bottom:18px}
-.seg button{border:0;background:none;border-radius:9px;min-height:44px;padding:11px;cursor:pointer;color:var(--mu);font-weight:500;transition:background .2s ease,color .2s ease}
-.seg button:hover{color:var(--tx)}
-.seg button[aria-pressed=true]{background:var(--ac);color:var(--acd);font-weight:700}
-label{display:block;font-size:14px;color:var(--mu);margin-bottom:8px}
-.phone{display:flex;align-items:stretch;background:#08130e;border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-bottom:16px;transition:border-color .2s ease,box-shadow .2s ease}
+.back{background:none;border:0;color:var(--ac);cursor:pointer;padding:6px 0;font-size:17px;display:inline-flex;align-items:center;gap:2px}
+.back:hover{opacity:.8}
+.back svg{width:20px;height:20px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r-lg);padding:20px;margin:14px 0}
+.card h2{font-size:22px;margin-bottom:4px}
+.card .sub{color:var(--mu);margin:0 0 16px;font-size:15px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:2px;background:var(--ios-gray);border-radius:10px;padding:2px;margin-bottom:16px}
+.seg button{border:0;background:none;border-radius:8px;min-height:32px;padding:6px 10px;cursor:pointer;color:var(--tx);font-weight:500;font-size:15px;transition:background .2s ease}
+.seg button[aria-pressed=true]{background:var(--ios-gray2);font-weight:600;box-shadow:0 2px 8px rgba(0,0,0,.3)}
+label{display:block;font-size:15px;color:var(--mu);margin:14px 0 6px}
+.phone{display:flex;align-items:stretch;background:var(--panel2);border:1px solid transparent;border-radius:12px;overflow:hidden;margin-bottom:14px;transition:border-color .2s ease,box-shadow .2s ease}
 .phone:focus-within{border-color:var(--ac);box-shadow:0 0 0 3px rgba(37,211,102,.16)}
-.phone span{padding:0 14px;display:flex;align-items:center;gap:6px;border-right:1px solid var(--line);color:var(--mu);white-space:nowrap}
-.phone input{flex:1;min-width:0;background:none;border:0;padding:15px 14px;font-size:17px;letter-spacing:.04em;outline:0}
-.pill{display:inline-flex;align-items:center;gap:8px;padding:7px 13px;border-radius:999px;background:#0d1d15;border:1px solid var(--line);font-size:14px;margin-bottom:16px}
+.phone span{padding:0 12px;display:flex;align-items:center;gap:6px;border-right:1px solid var(--line);color:var(--mu);white-space:nowrap}
+.phone input{flex:1;min-width:0;background:none;border:0;padding:13px 12px;font-size:17px;letter-spacing:.04em;outline:0}
+.pill{display:inline-flex;align-items:center;gap:8px;padding:7px 13px;border-radius:999px;background:var(--panel2);border:1px solid var(--line);font-size:14px;margin-bottom:14px}
 .dot{width:9px;height:9px;border-radius:50%;background:var(--mu)}
 .pill[data-s=ok] .dot{background:var(--ac)} .pill[data-s=wait] .dot{background:var(--warn);animation:p 1.2s infinite} .pill[data-s=err] .dot{background:var(--bad)}
 @keyframes p{50%{opacity:.3}}
-.code{font-family:ui-monospace,Menlo,monospace;font-size:clamp(34px,11vw,52px);font-weight:700;letter-spacing:.12em;text-align:center;padding:22px 8px;background:#08130e;border:1px dashed var(--ac);border-radius:16px;margin:6px 0 14px;color:var(--ac);word-break:break-all}
+.code{font-family:ui-monospace,SF Mono,Menlo,monospace;font-size:clamp(34px,11vw,52px);font-weight:700;letter-spacing:.12em;text-align:center;padding:22px 8px;background:var(--panel2);border:1px dashed var(--ac);border-radius:16px;margin:6px 0 14px;color:var(--ac);word-break:break-all}
 .qr{display:block;margin:6px auto 14px;width:min(260px,100%);border-radius:14px;background:#fff;padding:10px}
-.note{color:var(--mu);font-size:14px;margin:0 0 14px}
+.note{color:var(--mu);font-size:14px;margin:0 0 12px}
 .err{color:var(--bad);font-size:14px;margin:0 0 12px}
 .row{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px}
 .who{font-size:20px;font-weight:700;margin:0 0 4px}
 ol.steps{padding-left:0;margin:0;list-style:none;counter-reset:s;display:grid;gap:12px}
 ol.steps li{counter-increment:s;display:grid;grid-template-columns:34px 1fr;gap:12px;align-items:start}
-ol.steps li:before{content:counter(s);display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#0d1d15;border:1px solid var(--line);color:var(--ac);font-weight:700;flex:none}
+ol.steps li:before{content:counter(s);display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--panel2);border:1px solid var(--line);color:var(--ac);font-weight:700;flex:none}
 details{border-top:1px solid var(--line);padding:14px 0}
-summary{cursor:pointer;font-weight:700}
+summary{cursor:pointer;font-weight:600}
 details p{color:var(--mu);margin:10px 0 0}
 h3{font-size:18px;margin:22px 0 12px}
-footer{padding:36px 0 44px;color:var(--mu);font-size:14px}
+footer{padding:28px 0 36px;color:var(--mu);font-size:13px;text-align:center}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 
 /* iklan saluran */
-.ov{position:fixed;inset:0;background:rgba(3,8,6,.72);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:20px;z-index:50}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.6);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);display:flex;align-items:flex-end;justify-content:center;z-index:50}
+@media(min-width:640px){.ov{align-items:center;padding:20px}}
 .ov.hidden{display:none}
-.ad{width:min(420px,100%);background:linear-gradient(160deg,#142a21,#0e1914);border:1px solid #2c4a3b;border-radius:24px;padding:26px 24px;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,.5);animation:fadeUp .3s ease both}
-.ad .ic{font-size:42px;line-height:1}
-.ad h2{font-size:26px;margin:12px 0 8px}
-.ad p{color:var(--mu);margin:0 0 20px}
+.ad{width:100%;max-width:420px;background:var(--panel);border:1px solid var(--line);border-radius:24px 24px 0 0;padding:26px 24px calc(26px + env(safe-area-inset-bottom));text-align:center;animation:fadeUp .3s ease both}
+@media(min-width:640px){.ad{border-radius:24px;padding:26px 24px}}
+.ad .ic{width:64px;height:64px;margin:0 auto;border-radius:50%;background:rgba(37,211,102,.14);color:var(--ac);display:grid;place-items:center}
+.ad .ic svg{width:32px;height:32px}
+.ad h2{font-size:22px;margin:12px 0 8px}
+.ad p{color:var(--mu);margin:0 0 20px;font-size:15px}
 .ad .btn{width:100%;margin-top:10px}
-.ad .skip{background:none;border:0;color:var(--mu);margin-top:6px;padding:10px;cursor:pointer;width:100%;font-size:15px}
-.ad .skip:hover{color:var(--tx)}
+.ad .skip{background:none;border:0;color:var(--ac);margin-top:6px;padding:10px;cursor:pointer;width:100%;font-size:17px}
+.ad .skip:hover{opacity:.8}
 .nav{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
 /* modal paket premium */
-.planm{width:min(560px,100%);max-height:92dvh;overflow:auto;background:linear-gradient(160deg,#142a21,#0e1914);border:1px solid #2c4a3b;border-radius:24px;padding:26px 24px;box-shadow:0 24px 60px rgba(0,0,0,.5);text-align:left;animation:fadeUp .3s ease both}
-.planm h2{font-size:26px;margin:0 0 4px}
-.planm .sub{color:var(--mu);margin:0 0 18px}
+.planm{width:100%;max-width:560px;max-height:92dvh;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:24px 24px 0 0;padding:26px 24px calc(26px + env(safe-area-inset-bottom));text-align:left;animation:fadeUp .3s ease both}
+@media(min-width:640px){.planm{border-radius:24px;padding:26px 24px}}
+.planm h2{font-size:22px;margin:0 0 4px}
+.planm .sub{color:var(--mu);margin:0 0 16px;font-size:15px}
 .planm .plans{display:grid;gap:14px}
 @media(min-width:560px){.planm .plans{grid-template-columns:1fr 1fr}}
-.planm .plan{background:#0b130f;border:1px solid var(--line);border-radius:16px;padding:18px;transition:border-color .2s ease,transform .2s ease}
+.planm .plan{background:var(--panel2);border:1px solid var(--line);border-radius:16px;padding:18px;transition:border-color .2s ease,transform .2s ease}
 .planm .plan:hover{border-color:var(--line2);transform:translateY(-2px)}
 .planm .plan .tag{display:inline-block;background:var(--gold-bg);color:var(--gold);border:1px solid var(--gold-line);border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700;margin-bottom:8px}
 .planm .plan h3{font-size:19px;margin:0}
@@ -133,76 +138,166 @@ footer{padding:36px 0 44px;color:var(--mu);font-size:14px}
 .planm .plan ul{list-style:none;margin:12px 0 16px;padding:0;display:grid;gap:8px;font-size:14px}
 .planm .plan ul li:before{content:"✓ ";color:var(--ac);font-weight:700}
 .planm .plan .btn{width:100%}
-.planm .skip{background:none;border:0;color:var(--mu);margin-top:6px;padding:10px;cursor:pointer;width:100%;font-size:15px}
-.planm .skip:hover{color:var(--tx)}
+.planm .skip{background:none;border:0;color:var(--ac);margin-top:6px;padding:10px;cursor:pointer;width:100%;font-size:17px}
+.planm .skip:hover{opacity:.8}
 .greet{color:var(--mu);font-size:15px;margin:0 0 10px}
 .greet b{color:var(--tx)}
 /* komunitas */
 #chat{display:flex;flex-direction:column;height:100dvh;padding-bottom:0}
-#chat .top{padding:12px 0}
-.chip{display:flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:4px 12px 4px 4px;cursor:pointer;max-width:48vw;transition:border-color .2s ease}
-.chip:hover{border-color:var(--line2)}
-.chip span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px}
+#chat .top{padding:10px 0}
+.ctitle{font-size:17px;font-weight:700;text-align:center;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip{display:flex;align-items:center;gap:8px;background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:4px 12px 4px 4px;cursor:pointer;max-width:48vw;transition:background .2s ease}
+.chip:hover{background:var(--panel)}
+.chip span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:15px}
 .av{width:34px;height:34px;border-radius:50%;flex:none;display:grid;place-items:center;font-weight:700;color:#06241a;background-size:cover;background-position:center;overflow:hidden}
 .info{display:flex;justify-content:space-between;align-items:center;color:var(--mu);font-size:13px;padding:2px 0 8px}
 .info i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--ac);margin-right:6px}
+.info .buglink{color:var(--mu);text-decoration:none;display:inline-flex;align-items:center;gap:4px}
+.info .buglink svg{width:14px;height:14px}
 .tabs{display:flex;gap:6px;margin-bottom:8px}
-.tabs button{border:1px solid var(--line);background:none;border-radius:999px;padding:7px 14px;color:var(--mu);cursor:pointer;font-size:14px;transition:background .2s ease,color .2s ease,border-color .2s ease}
-.tabs button:hover{color:var(--tx);border-color:var(--line2)}
-.tabs button[aria-pressed=true]{background:var(--ac);color:var(--acd);border-color:var(--ac);font-weight:700}
+.tabs button{border:0;background:var(--ios-gray);border-radius:999px;padding:7px 14px;color:var(--tx);cursor:pointer;font-size:14px;display:inline-flex;align-items:center;gap:6px;transition:background .2s ease}
+.tabs button svg{width:15px;height:15px}
+.tabs button[aria-pressed=true]{background:var(--ac);color:var(--acd);font-weight:600}
+/* story tray */
+.story-tray{display:flex;gap:14px;overflow-x:auto;padding:4px 2px 10px;scrollbar-width:none}
+.story-tray::-webkit-scrollbar{display:none}
+.story-it{flex:none;width:68px;text-align:center;cursor:pointer;background:none;border:0;padding:0;color:var(--tx)}
+.story-ring{width:64px;height:64px;border-radius:50%;padding:3px;background:conic-gradient(var(--ac),#128C7E,var(--ac));margin:0 auto}
+.story-ring.seen{background:#3a3a3c}
+.story-ring .sav{width:100%;height:100%;border-radius:50%;border:3px solid #000;background-size:cover;background-position:center;display:grid;place-items:center;font-weight:700;font-size:22px;color:#06241a;overflow:hidden}
+.story-it span{display:block;font-size:12px;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.story-it.add .story-ring{background:#2c2c2e}
+.story-it.add .sav{color:var(--ac)}
+.story-it.add .sav svg{width:28px;height:28px}
 #msgs{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:12px;padding:8px 2px 12px;border-top:1px solid var(--line)}
 #msgs.onlybug .m:not(.bug){display:none}
 .m{display:flex;gap:10px;align-items:flex-end;max-width:92%;animation:fadeIn .25s ease both}
 .m.me{align-self:flex-end;flex-direction:row-reverse}
-.bub{background:var(--panel);border:1px solid var(--line);border-radius:16px 16px 16px 4px;padding:8px 12px;min-width:0}
-.m.me .bub{background:#14402c;border-color:#25523f;border-radius:16px 16px 4px 16px}
+.bub{background:var(--panel);border:1px solid var(--line);border-radius:18px 18px 18px 6px;padding:8px 12px;min-width:0;max-width:100%}
+.m.me .bub{background:#14402c;border-color:#25523f;border-radius:18px 18px 6px 18px}
 .m.bug .bub{border-color:#7a5a1d}
 .nm{font-size:13px;font-weight:700;cursor:pointer;display:flex;gap:8px;align-items:center}
 .tag{font-size:11px;background:#3a2c0b;color:var(--warn);border-radius:6px;padding:1px 6px;font-weight:700}
 .tx{white-space:pre-wrap;word-break:break-word;margin-top:2px}
-.bub img,.bub video{display:block;max-width:100%;max-height:300px;border-radius:10px;margin-top:6px;background:#000}
-.tm{font-size:11px;color:var(--mu);text-align:right;margin-top:2px}
-.comp{display:flex;gap:8px;align-items:center;padding:10px 0 calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--bg)}
-.comp input[type=text]{flex:1;min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:12px 16px;font-size:16px;outline:0;transition:border-color .2s ease,box-shadow .2s ease}
+.bub img,.bub video{display:block;max-width:100%;max-height:300px;border-radius:12px;margin-top:6px;background:#000}
+.quote{border-left:3px solid var(--ac);background:rgba(255,255,255,.05);border-radius:8px;padding:6px 10px;margin-bottom:6px;cursor:pointer}
+.quote .qn{font-size:12px;font-weight:700;color:var(--ac)}
+.quote .qt{font-size:13px;color:var(--mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.quote img{width:40px;height:40px;object-fit:cover;border-radius:6px;margin:4px 0 0}
+.mfoot{display:flex;align-items:center;gap:2px;margin-top:2px}
+.mfoot .tm{font-size:11px;color:var(--mu);margin-left:auto;padding-left:8px}
+.mact{width:28px;height:28px;border-radius:50%;border:0;background:none;color:var(--mu);cursor:pointer;display:grid;place-items:center;padding:0}
+.mact:hover{background:rgba(255,255,255,.08);color:var(--tx)}
+.mact svg{width:16px;height:16px}
+.comp{display:flex;gap:8px;align-items:flex-end;padding:10px 0 calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:rgba(0,0,0,.72);backdrop-filter:blur(20px) saturate(180%);-webkit-backdrop-filter:blur(20px) saturate(180%)}
+.comp input[type=text]{flex:1;min-width:0;background:var(--panel2);border:1px solid transparent;border-radius:999px;padding:10px 16px;font-size:16px;outline:0;transition:border-color .2s ease,box-shadow .2s ease}
 .comp input[type=text]:focus{border-color:var(--ac);box-shadow:0 0 0 3px rgba(37,211,102,.16)}
-.ib{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--panel);cursor:pointer;font-size:18px;flex:none;transition:border-color .2s ease,background .2s ease}
-.ib:hover{border-color:var(--line2)}
-.ib[aria-pressed=true]{background:#3a2c0b;border-color:var(--warn)}
+.ib{width:40px;height:40px;border-radius:50%;border:0;background:var(--panel2);cursor:pointer;color:var(--tx);flex:none;display:grid;place-items:center;transition:background .2s ease}
+.ib:hover{background:#3a3a3c}
+.ib svg{width:20px;height:20px}
+.ib[aria-pressed=true]{background:#3a2c0b;color:var(--warn)}
+.sendbtn{width:40px;height:40px;border-radius:50%;border:0;background:var(--ac);color:var(--acd);cursor:pointer;flex:none;display:grid;place-items:center;transition:transform .2s ease,opacity .2s ease}
+.sendbtn:active{transform:scale(.92)}
+.sendbtn:disabled{opacity:.4;cursor:not-allowed}
+.sendbtn svg{width:20px;height:20px}
 .att{display:none;align-items:center;gap:8px;font-size:13px;color:var(--mu);padding:6px 4px}
 .att.on{display:flex}
-.att button{background:none;border:0;color:var(--bad);cursor:pointer;font-size:15px}
+.att button{background:none;border:0;color:var(--bad);cursor:pointer;display:grid;place-items:center;padding:4px}
+.att button svg{width:16px;height:16px}
+.replybar{display:none;align-items:center;gap:10px;padding:8px 12px;background:var(--panel);border-top:1px solid var(--line);font-size:14px}
+.replybar.on{display:flex}
+.replybar .rb-tx{flex:1;min-width:0}
+.replybar .rb-nm{font-weight:700;color:var(--ac);font-size:13px}
+.replybar .rb-sn{color:var(--mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.replybar button{background:none;border:0;color:var(--mu);cursor:pointer;display:grid;place-items:center;padding:6px}
+.replybar button svg{width:18px;height:18px}
 /* profil */
-.sheet{width:min(420px,100%);max-height:92dvh;overflow:auto;background:#0a0f0c;border:1px solid #3a2f1a;border-radius:24px;box-shadow:0 24px 60px rgba(0,0,0,.6);animation:fadeUp .3s ease both}
-.ban{height:150px;background:#000 center/cover no-repeat;border-radius:24px 24px 0 0;position:relative}
-.ban .x{position:absolute;top:10px;right:10px;width:34px;height:34px;border-radius:50%;border:0;background:rgba(0,0,0,.55);color:#fff;font-size:18px;cursor:pointer}
-.pav{width:96px;height:96px;border-radius:50%;margin:-48px auto 0;border:4px solid #0a0f0c;position:relative;font-size:38px;background-size:cover;background-position:center;display:grid;place-items:center;font-weight:700;color:#06241a}
-.pav label{position:absolute;right:-4px;bottom:-4px;width:34px;height:34px;border-radius:50%;background:var(--ac);color:var(--acd);display:grid;place-items:center;cursor:pointer;font-size:16px;border:3px solid #0a0f0c}
-.pb{padding:14px 22px 24px}
-.pb label.l{display:block;font-size:13px;color:#b7a77f;margin:14px 0 6px}
-.pb input[type=text]{width:100%;background:#131316;border:1px solid #3a2f1a;border-radius:12px;padding:12px 14px;font-size:16px;outline:0;transition:border-color .2s ease,box-shadow .2s ease}
+.sheet{width:100%;max-width:420px;max-height:92dvh;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:24px 24px 0 0;animation:fadeUp .3s ease both}
+@media(min-width:640px){.sheet{border-radius:24px}}
+.ban{height:150px;background:#000 center/cover no-repeat;position:relative}
+.ban .x{position:absolute;top:10px;right:10px;width:34px;height:34px;border-radius:50%;border:0;background:rgba(0,0,0,.55);color:#fff;cursor:pointer;display:grid;place-items:center}
+.ban .x svg{width:18px;height:18px}
+.pav{width:96px;height:96px;border-radius:50%;margin:-48px auto 0;border:4px solid var(--panel);position:relative;font-size:38px;background-size:cover;background-position:center;display:grid;place-items:center;font-weight:700;color:#06241a}
+.pav label{position:absolute;right:-4px;bottom:-4px;width:34px;height:34px;border-radius:50%;background:var(--ac);color:var(--acd);display:grid;place-items:center;cursor:pointer;border:3px solid var(--panel)}
+.pav label svg{width:16px;height:16px}
+.pb{padding:14px 22px calc(24px + env(safe-area-inset-bottom))}
+.pb label.l{display:block;font-size:13px;color:var(--mu);margin:14px 0 6px}
+.pb input[type=text]{width:100%;background:var(--panel2);border:1px solid transparent;border-radius:12px;padding:12px 14px;font-size:16px;outline:0;transition:border-color .2s ease,box-shadow .2s ease}
 .pb input[type=text]:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(212,170,92,.18)}
 .sw{display:flex;gap:10px;flex-wrap:wrap}
 .sw button{width:30px;height:30px;border-radius:50%;border:3px solid transparent;cursor:pointer;transition:transform .2s ease}
 .sw button:hover{transform:scale(1.12)}
 .sw button[aria-pressed=true]{border-color:#fff}
 .pb .btn{width:100%;margin-top:18px;background:linear-gradient(135deg,#e0bc72,#c39a45);color:#1a1204}
-.pb .rd{text-align:center;color:#b7a77f;margin-top:8px}
+.pb .rd{text-align:center;color:var(--mu);margin-top:8px}
 .pb .nt{color:var(--mu);font-size:12px;text-align:center;margin-top:12px}
+/* story viewer */
+.sv{position:fixed;inset:0;background:#000;z-index:80;display:flex;flex-direction:column}
+.sv.hidden{display:none}
+.sv-prog{display:flex;gap:4px;padding:calc(10px + env(safe-area-inset-top)) 10px 0}
+.sv-prog i{flex:1;height:3px;border-radius:3px;background:rgba(255,255,255,.3);overflow:hidden;display:block}
+.sv-prog i b{display:block;height:100%;width:0;background:#fff}
+.sv-head{display:flex;align-items:center;gap:10px;padding:12px 14px}
+.sv-head .av{width:36px;height:36px}
+.sv-head .nm{font-weight:700;font-size:15px}
+.sv-head .tm{color:rgba(255,255,255,.6);font-size:13px}
+.sv-head button{margin-left:auto;background:none;border:0;color:#fff;cursor:pointer;width:36px;height:36px;display:grid;place-items:center}
+.sv-head button svg{width:22px;height:22px}
+.sv-body{flex:1;position:relative;display:flex;align-items:stretch;justify-content:center;overflow:hidden}
+.sv-content{flex:1;display:flex;align-items:center;justify-content:center;overflow:hidden;min-width:0}
+.sv-content img,.sv-content video{max-width:100%;max-height:100%;object-fit:contain}
+.sv-text{width:100%;height:100%;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;font-size:28px;font-weight:700;line-height:1.3;white-space:pre-wrap;word-break:break-word}
+.sv-zone{position:absolute;top:0;bottom:0;width:30%;border:0;background:none;cursor:pointer}
+.sv-zone.l{left:0}.sv-zone.r{right:0}
+.sv-reply{display:flex;gap:8px;align-items:center;padding:12px 14px calc(12px + env(safe-area-inset-bottom))}
+.sv-reply input{flex:1;min-width:0;background:transparent;border:1px solid rgba(255,255,255,.4);border-radius:999px;padding:10px 16px;font-size:16px;color:#fff;outline:0}
+.sv-reply input::placeholder{color:rgba(255,255,255,.6)}
+.sv-reply button{width:40px;height:40px;border-radius:50%;border:0;background:var(--ac);color:var(--acd);cursor:pointer;display:grid;place-items:center;flex:none}
+.sv-reply button svg{width:20px;height:20px}
+/* story composer + cropper sheets */
+.st-sheet{width:100%;max-width:460px;max-height:92dvh;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:24px 24px 0 0;padding:20px 20px calc(20px + env(safe-area-inset-bottom));animation:fadeUp .3s ease both}
+@media(min-width:640px){.st-sheet{border-radius:24px}}
+.st-sheet h3{font-size:20px;margin-bottom:4px}
+.st-sheet .sub{color:var(--mu);font-size:14px;margin:0 0 14px}
+.st-types{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
+.st-types button{border:1px solid var(--line);background:var(--panel2);border-radius:14px;padding:14px 6px;cursor:pointer;color:var(--tx);font-size:14px;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:6px}
+.st-types button[aria-pressed=true]{border-color:var(--ac);background:rgba(37,211,102,.1)}
+.st-types svg{width:24px;height:24px}
+.st-sheet textarea{width:100%;min-height:110px;background:var(--panel2);border:1px solid transparent;border-radius:14px;padding:12px 14px;font-size:17px;color:var(--tx);outline:0;resize:vertical}
+.st-sheet textarea:focus{border-color:var(--ac)}
+.st-prev{border-radius:14px;overflow:hidden;margin-top:12px;min-height:160px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:22px;font-weight:700;padding:20px;white-space:pre-wrap;word-break:break-word}
+.st-prev img,.st-prev video{max-width:100%;max-height:260px;border-radius:10px}
+.st-bgsw{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.st-bgsw button{width:34px;height:34px;border-radius:50%;border:3px solid transparent;cursor:pointer}
+.st-bgsw button[aria-pressed=true]{border-color:#fff}
+.st-filebox{display:grid;gap:10px}
+.st-filebox input[type=file]{color:var(--mu);font-size:14px}
+.st-actions{display:flex;gap:10px;margin-top:16px}
+.st-actions .btn{flex:1}
+.crop-view{position:relative;width:min(280px,80vw);height:min(280px,80vw);margin:12px auto;border-radius:16px;overflow:hidden;background:#000;touch-action:none;cursor:grab}
+.crop-view:active{cursor:grabbing}
+.crop-view canvas{position:absolute;inset:0;width:100%;height:100%}
+.crop-grid{position:absolute;inset:0;pointer-events:none;opacity:.6;background:linear-gradient(rgba(255,255,255,.25),rgba(255,255,255,.25)) center/1px 100% no-repeat,linear-gradient(rgba(255,255,255,.25),rgba(255,255,255,.25)) center/100% 1px no-repeat}
+.crop-row{display:flex;align-items:center;gap:12px;margin-top:14px}
+.crop-row input[type=range]{flex:1;accent-color:var(--ac)}
+.crop-prev{display:flex;align-items:center;gap:12px;margin-top:14px}
+.crop-prev canvas{width:64px;height:64px;border-radius:50%;background:#000}
+.crop-prev span{color:var(--mu);font-size:14px}
 </style>
 </head>
 <body>
 
 <!-- ============ BERANDA ============ -->
 <main id="home" class="wrap">
-  <div class="top"><div class="logo">wa<i>bot</i></div><div class="nav"><button class="btn sm" id="goPremium" style="background:linear-gradient(90deg,#d4aa5c,#b88a3c);color:#1a1204">💎 Premium</button><button class="btn ghost sm" id="goChat">💬 Komunitas</button><a class="btn ghost sm hidden" id="goDash" href="dashboard.html">Dashboard</a><button class="btn ghost sm hidden" id="btnLogout">Keluar</button></div></div>
+  <div class="top"><div class="logo">wa<i>bot</i></div><div class="nav"><button class="btn sm" id="goPremium" style="background:linear-gradient(90deg,#d4aa5c,#b88a3c);color:#1a1204"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h10l4 6-9 12L3 9l4-6z"/><path d="M3 9h18"/><path d="M12 3 8.5 9 12 21 15.5 9 12 3z"/></svg> Premium</button><button class="btn ghost sm" id="goChat"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg> Komunitas</button><a class="btn ghost sm hidden" id="goDash" href="dashboard.html">Dashboard</a><button class="btn ghost sm hidden" id="btnLogout">Keluar</button></div></div>
 
   <section class="hero">
-    <p class="greet hidden" id="greet">Halo, <b id="greetName"></b> 👋 — <a href="dashboard.html" style="color:var(--ac)">buka Dashboard</a></p>
+    <p class="greet hidden" id="greet">Halo, <b id="greetName"></b> — <a href="dashboard.html" style="color:var(--ac)">buka Dashboard</a></p>
     <h1>WaBot</h1>
     <p>Bot WhatsApp buat bikin stiker, download video, ngobrol sama AI, dan main game bareng grup.</p>
     <div class="cta">
       <button class="btn" id="startBtn">Mulai</button>
-      <a class="btn gold" href="premium.html">💎 Beli Premium Rp 2.000</a>
+      <a class="btn gold" href="premium.html"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h10l4 6-9 12L3 9l4-6z"/><path d="M3 9h18"/><path d="M12 3 8.5 9 12 21 15.5 9 12 3z"/></svg> Beli Premium Rp 2.000</a>
     </div>
     <div class="count"><b id="count">0</b> orang sudah menyambungkan bot</div>
   </section>
@@ -211,13 +306,13 @@ footer{padding:36px 0 44px;color:var(--mu);font-size:14px}
     <h2>Bisa apa aja?</h2>
     <p class="sub">Beberapa fitur yang bisa langsung kamu pakai.</p>
     <div class="feat">
-      <div><b>Stiker</b><span><code>.sticker</code> <code>.brat</code> <code>.bratvid2</code> <code>.saudio</code> <code>.stickertiktok</code></span></div>
-      <div><b>Download</b><span><code>.tiktok</code> <code>.ig</code> <code>.yt</code> <code>.play</code> — video dan lagu tanpa ribet.</span></div>
-      <div><b>AI</b><span><code>.ai</code> buat ngobrol, plus ubah foto jadi anime, kartun, atau hapus background.</span></div>
-      <div><b>Alat grup</b><span>Anti-link, pesan sambutan, dan perlindungan grup dari pengambilalihan admin.</span></div>
-      <div><b>Game</b><span>UNO, kuis, dan sambung kata yang bisa dimainkan rame-rame di grup.</span></div>
-      <div><b>💎 AM Premium — Rp 2.000 / 30 hari</b><span><code>.amsend</code> <code>.amverif</code> buat aktivasi AM. Beli di <a href="premium.html" style="color:var(--ac)">halaman Premium</a>, langsung aktif setelah bayar.</span></div>
-      <div><b>Gambar &amp; meme</b><span><code>.nokia</code> <code>.iqc</code> <code>.quote</code> <code>.smeme</code> — bikin tampilan chat dan meme sendiri.</span></div>
+      <div><span class="fic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg></span><b>Stiker</b><span><code>.sticker</code> <code>.brat</code> <code>.bratvid2</code> <code>.saudio</code> <code>.stickertiktok</code></span></div>
+      <div><span class="fic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg></span><b>Download</b><span><code>.tiktok</code> <code>.ig</code> <code>.yt</code> <code>.play</code> — video dan lagu tanpa ribet.</span></div>
+      <div><span class="fic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z"/></svg></span><b>AI</b><span><code>.ai</code> buat ngobrol, plus ubah foto jadi anime, kartun, atau hapus background.</span></div>
+      <div><span class="fic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></span><b>Alat grup</b><span>Anti-link, pesan sambutan, dan perlindungan grup dari pengambilalihan admin.</span></div>
+      <div><span class="fic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1.2" fill="currentColor" stroke="none"/><circle cx="15.5" cy="15.5" r="1.2" fill="currentColor" stroke="none"/><circle cx="15.5" cy="8.5" r="1.2" fill="currentColor" stroke="none"/><circle cx="8.5" cy="15.5" r="1.2" fill="currentColor" stroke="none"/></svg></span><b>Game</b><span>UNO, kuis, dan sambung kata yang bisa dimainkan rame-rame di grup.</span></div>
+      <div><span class="fic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h10l4 6-9 12L3 9l4-6z"/><path d="M3 9h18"/><path d="M12 3 8.5 9 12 21 15.5 9 12 3z"/></svg></span><b>AM Premium — Rp 2.000 / 30 hari</b><span><code>.amsend</code> <code>.amverif</code> buat aktivasi AM. Beli di <a href="premium.html" style="color:var(--ac)">halaman Premium</a>, langsung aktif setelah bayar.</span></div>
+      <div><span class="fic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg></span><b>Gambar &amp; meme</b><span><code>.nokia</code> <code>.iqc</code> <code>.quote</code> <code>.smeme</code> — bikin tampilan chat dan meme sendiri.</span></div>
     </div>
   </section>
 
@@ -235,7 +330,7 @@ footer{padding:36px 0 44px;color:var(--mu);font-size:14px}
 
 <!-- ============ SAMBUNGKAN ============ -->
 <main id="connect" class="wrap hidden">
-  <div class="top"><button class="back" id="backBtn">← Beranda</button><div class="logo">wa<i>bot</i></div></div>
+  <div class="top"><button class="back" id="backBtn"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg> Beranda</button><div class="logo">wa<i>bot</i></div></div>
 
   <div class="card">
     <div class="pill" id="pill" data-s="idle"><span class="dot"></span><span id="pillTx">Menghubungi server…</span></div>
@@ -250,7 +345,7 @@ footer{padding:36px 0 44px;color:var(--mu);font-size:14px}
       </div>
       <div id="phoneBox">
         <label for="num">Nomor WhatsApp</label>
-        <div class="phone"><span>🇮🇩 +62</span><input id="num" type="tel" inputmode="numeric" autocomplete="tel-national" placeholder="81234567890"></div>
+        <div class="phone"><span><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg> +62</span><input id="num" type="tel" inputmode="numeric" autocomplete="tel-national" placeholder="81234567890"></div>
       </div>
       <p class="err hidden" id="err"></p>
       <button class="btn" id="goBtn" style="width:100%">Lanjutkan</button>
@@ -314,23 +409,25 @@ footer{padding:36px 0 44px;color:var(--mu);font-size:14px}
 
 <!-- ============ KOMUNITAS ============ -->
 <main id="chat" class="wrap hidden">
-  <div class="top"><button class="back" id="chatBack">← Beranda</button><div class="chip" id="meChip" title="Profilku"><div class="av" id="meAv"></div><span id="meNm">Profil</span></div></div>
-  <div class="info"><span><i></i><b id="onl">1</b> online · grup chat terbuka</span><span>Lapor bug di sini 👇</span></div>
-  <div class="tabs"><button id="tAll" aria-pressed="true">Semua</button><button id="tBug" aria-pressed="false">🐞 Bug</button></div>
+  <div class="top"><button class="back" id="chatBack"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg> Beranda</button><div class="ctitle">Komunitas</div><div class="chip" id="meChip" title="Profilku"><div class="av" id="meAv"></div><span id="meNm">Profil</span></div></div>
+  <div class="info"><span><i></i><b id="onl">1</b> online · grup chat terbuka</span><span class="buglink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8a4 4 0 0 1 4 4v1a4 4 0 0 1-8 0v-1a4 4 0 0 1 4-4z"/><path d="M12 8V4M8.5 9.5 6 7M15.5 9.5 18 7M4 13H2M22 13h-2M7 16l-2.5 2M17 16l2.5 2"/></svg> Lapor bug di sini</span></div>
+  <div id="storyTray" class="story-tray"></div>
+  <div class="tabs"><button id="tAll" aria-pressed="true">Semua</button><button id="tBug" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8a4 4 0 0 1 4 4v1a4 4 0 0 1-8 0v-1a4 4 0 0 1 4-4z"/><path d="M12 8V4M8.5 9.5 6 7M15.5 9.5 18 7M4 13H2M22 13h-2M7 16l-2.5 2M17 16l2.5 2"/></svg> Bug</button></div>
   <div id="msgs" aria-live="polite"></div>
-  <div class="att" id="att"><span id="attNm"></span><button id="attX" aria-label="Hapus lampiran">✕</button></div>
+  <div class="att" id="att"><span id="attNm"></span><button id="attX" aria-label="Hapus lampiran"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+  <div class="replybar" id="replyBar"><div class="rb-tx"><div class="rb-nm" id="rbNm"></div><div class="rb-sn" id="rbSn"></div></div><button id="rbX" aria-label="Batal membalas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
   <div class="comp">
-    <button class="ib" id="bugBtn" aria-pressed="false" title="Tandai sebagai laporan bug">🐞</button>
-    <label class="ib" style="display:grid;place-items:center;cursor:pointer" title="Kirim foto / video">📎<input id="file" type="file" accept="image/*,video/mp4,video/webm" hidden></label>
+    <button class="ib" id="bugBtn" aria-pressed="false" title="Tandai sebagai laporan bug"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8a4 4 0 0 1 4 4v1a4 4 0 0 1-8 0v-1a4 4 0 0 1 4-4z"/><path d="M12 8V4M8.5 9.5 6 7M15.5 9.5 18 7M4 13H2M22 13h-2M7 16l-2.5 2M17 16l2.5 2"/></svg></button>
+    <label class="ib" style="display:grid;place-items:center;cursor:pointer" title="Kirim foto / video"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg><input id="file" type="file" accept="image/*,video/mp4,video/webm" hidden></label>
     <input type="text" id="txt" placeholder="Tulis pesan…" maxlength="1000" autocomplete="off">
-    <button class="btn sm" id="sendBtn">Kirim</button>
+    <button class="sendbtn" id="sendBtn" aria-label="Kirim"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
   </div>
 </main>
 
 <!-- profil -->
 <div class="ov hidden" id="prof"><div class="sheet">
-  <div class="ban" id="ban"><button class="x" id="profX" aria-label="Tutup">✕</button></div>
-  <div class="pav" id="pav"><span id="pavI"></span><label id="pavL" title="Ganti foto">📷<input id="avFile" type="file" accept="image/*" hidden></label></div>
+  <div class="ban" id="ban"><button class="x" id="profX" aria-label="Tutup"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+  <div class="pav" id="pav"><span id="pavI"></span><label id="pavL" title="Ganti foto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg><input id="avFile" type="file" accept="image/*" hidden></label></div>
   <div class="pb">
     <div id="pEdit">
       <label class="l" for="pName">Nama</label><input type="text" id="pName" maxlength="24">
@@ -346,7 +443,7 @@ footer{padding:36px 0 44px;color:var(--mu);font-size:14px}
 
 <!-- iklan saluran -->
 <div class="ov hidden" id="ad"><div class="ad" role="dialog" aria-label="Ikuti saluran WABOT">
-  <div class="ic">📢</div>
+  <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l18-5v12L3 13v-2z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg></div>
   <h2>Ikuti saluran WABOT</h2>
   <p>Biar tahu fitur baru apa yang bakal hadir berikutnya, kabar update, dan info bot lebih dulu.</p>
   <a class="btn" id="adGo" href="#" target="_blank" rel="noopener">Ikuti saluran</a>
@@ -354,10 +451,53 @@ footer{padding:36px 0 44px;color:var(--mu);font-size:14px}
 </div></div>
 <!-- modal paket premium -->
 <div class="ov hidden" id="planModal"><div class="planm" role="dialog" aria-label="Pilih paket Premium">
-  <h2>💎 Pilih Paket Premium</h2>
+  <h2><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h10l4 6-9 12L3 9l4-6z"/><path d="M3 9h18"/><path d="M12 3 8.5 9 12 21 15.5 9 12 3z"/></svg> Pilih Paket Premium</h2>
   <p class="sub">Pilih paket, lalu isi data dan bayar di halaman Premium. Premium langsung aktif setelah bayar.</p>
   <div class="plans" id="planModalCards"></div>
   <button class="skip" id="planModalX">Tutup</button>
+</div></div>
+<!-- story viewer -->
+<div class="sv hidden" id="storyViewer">
+  <div class="sv-prog" id="svProg"></div>
+  <div class="sv-head">
+    <div class="av" id="svAv"></div>
+    <div><div class="nm" id="svName"></div><div class="tm" id="svTime"></div></div>
+    <button id="svClose" aria-label="Tutup"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+  </div>
+  <div class="sv-body">
+    <div class="sv-content" id="svContent"></div>
+    <button class="sv-zone l" id="svPrev" aria-label="Story sebelumnya"></button>
+    <button class="sv-zone r" id="svNext" aria-label="Story berikutnya"></button>
+  </div>
+  <div class="sv-reply">
+    <input type="text" id="svReplyTxt" placeholder="Balas story…" maxlength="200" autocomplete="off">
+    <button id="svSend" aria-label="Kirim balasan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+  </div>
+</div>
+<!-- story composer -->
+<div class="ov hidden" id="storySheet"><div class="st-sheet">
+  <h3>Buat Status</h3>
+  <p class="sub">Status hilang sendiri setelah 24 jam, seperti WhatsApp.</p>
+  <div class="st-types">
+    <button id="stKText" aria-pressed="true" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7V4h16v3M9 20h6M12 4v16"/></svg> Teks</button>
+    <button id="stKImage" aria-pressed="false" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg> Foto</button>
+    <button id="stKVideo" aria-pressed="false" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg> Video</button>
+  </div>
+  <div id="stTextBox"><textarea id="stText" maxlength="200" placeholder="Tulis status kamu…"></textarea></div>
+  <div id="stFileBox" class="st-filebox hidden"><input id="stFile" type="file" accept="image/*,video/mp4,video/webm"><span class="note">Video maksimal 30 detik dan 12 MB.</span></div>
+  <div class="st-bgsw" id="stBgRow"></div>
+  <div class="st-prev" id="stPrev"></div>
+  <p class="err hidden" id="stErr"></p>
+  <div class="st-actions"><button class="btn ghost" id="stClose" type="button">Batal</button><button class="btn" id="stSend" type="button">Kirim Status</button></div>
+</div></div>
+<!-- crop foto profil -->
+<div class="ov hidden" id="cropSheet"><div class="st-sheet">
+  <h3>Atur Foto Profil</h3>
+  <p class="sub">Geser fotonya dan atur zoom sampai pas di kotak 1:1.</p>
+  <div class="crop-view" id="cropView"><canvas id="cropCv" width="280" height="280"></canvas><div class="crop-grid"></div></div>
+  <div class="crop-row"><span>Zoom</span><input id="cropZoom" type="range" min="1" max="3" step="0.05" value="1"></div>
+  <div class="crop-prev"><canvas id="cropPrevCv" width="64" height="64"></canvas><span>Pratinjau bulat — seperti yang tampil di chat.</span></div>
+  <div class="st-actions"><button class="btn ghost" id="cropCancel" type="button">Batal</button><button class="btn" id="cropSave" type="button">Simpan Foto</button></div>
 </div></div>
 <script src="config.js"></script>
 <script>
@@ -474,6 +614,14 @@ const msgs = $("msgs"), seenIds = new Set();
 const COLORS = ["#3ddc97", "#f2b84b", "#ef6a6a", "#6aa8ef", "#c58bf0", "#ef8bc1", "#8be3ef"];
 const mediaUrl = (f) => API + "/media/" + f;
 
+// ikon SVG manual (bukan emoji) untuk tombol-tombol chat
+const ICONS = {
+  reply: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>',
+  download: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>',
+  plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>'
+};
+function icon(n) { return ICONS[n] || ""; }
+
 function paintAv(el, p, big) {
   el.style.background = "";
   if (p.avatar) { el.style.backgroundImage = `url(${mediaUrl(p.avatar)})`; el.textContent = ""; }
@@ -508,22 +656,36 @@ function addMsg(m) {
     el.src = mediaUrl(m.media.file); if (m.media.type === "video") { el.controls = true; el.preload = "metadata"; el.playsInline = true; } else { el.loading = "lazy"; el.alt = "Foto dari " + m.name; el.onclick = () => window.open(el.src, "_blank", "noopener"); }
     bub.appendChild(el);
   }
-  const tm = document.createElement("div"); tm.className = "tm"; tm.textContent = new Date(m.ts).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }); bub.appendChild(tm);
+  if (m.replyTo) {
+    const q = document.createElement("div"); q.className = "quote";
+    const qn = document.createElement("div"); qn.className = "qn"; qn.textContent = (m.replyTo.type === "story" ? "Story " : "") + (m.replyTo.name || ""); q.appendChild(qn);
+    const qt = document.createElement("div"); qt.className = "qt"; qt.textContent = m.replyTo.text || (m.replyTo.media ? (m.replyTo.media.type === "video" ? "Video" : "Foto") : ""); q.appendChild(qt);
+    if (m.replyTo.media) { const qi = document.createElement("img"); qi.src = mediaUrl(m.replyTo.media.file); qi.alt = ""; qi.onerror = () => qi.remove(); q.appendChild(qi); }
+    if (m.replyTo.type !== "story") q.onclick = () => { const el = msgs.querySelector(`[data-id="${m.replyTo.id}"]`); if (el) { el.scrollIntoView({ behavior: "smooth", block: "center" }); el.style.outline = "2px solid var(--ac)"; setTimeout(() => (el.style.outline = ""), 1200); } };
+    bub.appendChild(q);
+  }
+  const foot = document.createElement("div"); foot.className = "mfoot";
+  const rb = document.createElement("button"); rb.className = "mact"; rb.type = "button"; rb.innerHTML = icon("reply"); rb.title = "Balas"; rb.setAttribute("aria-label", "Balas pesan"); rb.onclick = (e) => { e.stopPropagation(); setReply(m); };
+  foot.appendChild(rb);
+  if (m.media) { const dl = document.createElement("button"); dl.className = "mact"; dl.type = "button"; dl.innerHTML = icon("download"); dl.title = "Unduh"; dl.setAttribute("aria-label", "Unduh media"); dl.onclick = (e) => { e.stopPropagation(); dlMedia(m); }; foot.appendChild(dl); }
+  const tm = document.createElement("div"); tm.className = "tm"; tm.textContent = new Date(m.ts).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }); foot.appendChild(tm);
+  bub.appendChild(foot);
   row.append(av, bub); msgs.appendChild(row);
 }
 async function cpoll(first) {
   try {
     const j = await capi("/api/chat/poll?after=" + lastId + "&pid=" + encodeURIComponent(pid));
     const nearBottom = msgs.scrollHeight - msgs.scrollTop - msgs.clientHeight < 120;
-    if (j.me) { me = j.me; cShowMe(); }
+    if (j.me) { me = j.me; cShowMe(); maybeSyncLoginName(); }
     j.messages.forEach(addMsg);
     (j.deleted || []).forEach((id) => { const el = msgs.querySelector(`[data-id="${id}"]`); if (el) el.remove(); });
     $("onl").textContent = Math.max(1, j.online || 1);
     if (first || nearBottom) msgs.scrollTop = msgs.scrollHeight;
   } catch (e) { $("onl").textContent = "?"; }
 }
-function cStartPoll() { cStopPoll(); cpoll(true); cPollTimer = setInterval(() => { if (!document.hidden) cpoll(false); }, 3000); }
-function cStopPoll() { clearInterval(cPollTimer); cPollTimer = null; }
+let storyPollTimer = null;
+function cStartPoll() { cStopPoll(); cpoll(true); cPollTimer = setInterval(() => { if (!document.hidden) cpoll(false); }, 3000); loadStories(); storyPollTimer = setInterval(() => { if (!document.hidden) loadStories(); }, 15000); }
+function cStopPoll() { clearInterval(cPollTimer); cPollTimer = null; clearInterval(storyPollTimer); storyPollTimer = null; }
 
 function openChat() {
   $("home").classList.add("hidden"); $("connect").classList.add("hidden"); $("chat").classList.remove("hidden");
@@ -557,7 +719,7 @@ $("file").onchange = async (e) => {
   if (f.type.startsWith("video/") && f.size > 12 * 1024 * 1024) return alert("Video maksimal 12 MB.");
   if (f.type.startsWith("image/") && f.type !== "image/gif") { try { cPending = await cShrink(f, 1280, false); } catch (er) { cPending = f; } } else cPending = f;
   if (cPending.size > 12 * 1024 * 1024) { cPending = null; return alert("File terlalu besar."); }
-  $("attNm").textContent = "📎 " + (f.name || "lampiran").slice(0, 28) + " · " + (cPending.size / 1024 / 1024).toFixed(1) + " MB"; $("att").classList.add("on");
+  $("attNm").textContent = (f.name || "lampiran").slice(0, 28) + " · " + (cPending.size / 1024 / 1024).toFixed(1) + " MB"; $("att").classList.add("on");
 };
 $("attX").onclick = () => { cPending = null; $("att").classList.remove("on"); };
 async function csend() {
@@ -567,16 +729,307 @@ async function csend() {
   cSending = true; $("sendBtn").disabled = true;
   try {
     let media = null;
-    if (cPending) { $("sendBtn").textContent = "Unggah…"; media = await cUpload(cPending, "media"); }
-    await cpost("/api/chat/send", { text, bug: bugMode, media: media ? { url: media.url } : null });
-    $("txt").value = ""; cPending = null; $("att").classList.remove("on");
+    if (cPending) { media = await cUpload(cPending, "media"); }
+    await cpost("/api/chat/send", { text, bug: bugMode, media: media ? { url: media.url } : null, replyTo: replyTarget });
+    $("txt").value = ""; cPending = null; $("att").classList.remove("on"); clearReply();
     if (bugMode) $("bugBtn").click();
     await cpoll(false); msgs.scrollTop = msgs.scrollHeight;
   } catch (e) { alert(e.message); }
-  cSending = false; $("sendBtn").disabled = false; $("sendBtn").textContent = "Kirim";
+  cSending = false; $("sendBtn").disabled = false;
 }
 $("sendBtn").onclick = csend;
 $("txt").onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); csend(); } };
+
+// ---- reply + unduh media ----
+let replyTarget = null;
+function replySnippet(m) {
+  if (m.text) return m.text;
+  if (m.media) return m.media.type === "video" ? "Video" : "Foto";
+  return "Pesan";
+}
+function setReply(m) {
+  replyTarget = { type: "msg", id: m.id, name: m.name, text: replySnippet(m), media: m.media || null };
+  $("rbNm").textContent = "Membalas " + m.name;
+  $("rbSn").textContent = replySnippet(m);
+  $("replyBar").classList.add("on");
+  $("txt").focus();
+}
+function clearReply() { replyTarget = null; $("replyBar").classList.remove("on"); }
+$("rbX").onclick = clearReply;
+async function dlMedia(m) {
+  if (!m.media) return;
+  const url = mediaUrl(m.media.file);
+  const ext = (m.media.file.split(".").pop() || "jpg").replace(/[^a-z0-9]/gi, "");
+  const fname = "wabot-" + m.id + "." + ext;
+  try {
+    const r = await fetch(url);
+    if (!r.ok) throw new Error("gagal");
+    const blob = await r.blob();
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = fname;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  } catch (e) { window.open(url, "_blank", "noopener"); }
+}
+
+// ---- sinkron nama login ke profil chat ----
+function isDefaultName(n) { return /^Tamu [0-9a-f]{4}$/.test(n || ""); }
+let nameSynced = false;
+async function maybeSyncLoginName() {
+  if (nameSynced || !me) return;
+  nameSynced = true;
+  if (!isDefaultName(me.name)) return;
+  let sess = null;
+  try { sess = JSON.parse(localStorage.getItem("wabot_session") || "null"); } catch (e) {}
+  const nm = sess && String(sess.name || "").trim();
+  if (!nm || nm.length < 2) return;
+  try {
+    const j = await cpost("/api/chat/profile", { name: nm, bio: me.bio || "", avatar: me.avatar || "", color: me.color });
+    me = j.profile; cShowMe();
+  } catch (e) {}
+}
+
+// ---- story (status) ----
+let stories = [], storySeen = [];
+try { storySeen = JSON.parse(localStorage.getItem("wabot_stories_seen") || "[]"); } catch (e) { storySeen = []; }
+const saveSeen = () => { try { localStorage.setItem("wabot_stories_seen", JSON.stringify(storySeen.slice(-200))); } catch (e) {} };
+const STORY_BG = ["#128C7E", "#7B1FA2", "#C2185B", "#1565C0", "#EF6C00", "#2E7D32", "#1c1c1e"];
+let svUser = 0, svIdx = 0, svTimer = null, svT0 = 0, svDur = 5000;
+function storiesByUser() {
+  const map = new Map();
+  for (const s of stories) { if (!map.has(s.uid)) map.set(s.uid, []); map.get(s.uid).push(s); }
+  return [...map.values()].sort((a, b) => b[b.length - 1].ts - a[a.length - 1].ts);
+}
+function timeAgo(ts) {
+  const s = Math.max(0, Math.floor((Date.now() - ts) / 1000));
+  if (s < 60) return "baru saja";
+  if (s < 3600) return Math.floor(s / 60) + " mnt lalu";
+  if (s < 86400) return Math.floor(s / 3600) + " jam lalu";
+  return new Date(ts).toLocaleDateString("id-ID", { day: "numeric", month: "short" });
+}
+async function loadStories() {
+  try { const j = await capi("/api/chat/stories?pid=" + encodeURIComponent(pid)); stories = Array.isArray(j.stories) ? j.stories : []; renderStories(); } catch (e) {}
+}
+function renderStories() {
+  const tray = $("storyTray"); if (!tray) return; tray.innerHTML = "";
+  const add = document.createElement("button"); add.className = "story-it add"; add.type = "button";
+  add.innerHTML = '<span class="story-ring"><span class="sav">' + icon("plus") + "</span></span><span>Tambah</span>";
+  add.onclick = openStorySheet; tray.appendChild(add);
+  for (const g of storiesByUser()) {
+    const last = g[g.length - 1];
+    const seen = g.every((s) => storySeen.includes(s.id));
+    const b = document.createElement("button"); b.className = "story-it"; b.type = "button";
+    const ring = document.createElement("span"); ring.className = "story-ring" + (seen ? " seen" : "");
+    const av = document.createElement("span"); av.className = "sav";
+    paintAv(av, last); ring.appendChild(av); b.appendChild(ring);
+    const nm = document.createElement("span"); nm.textContent = last.name; b.appendChild(nm);
+    b.onclick = () => openStoryViewer(last.uid);
+    tray.appendChild(b);
+  }
+}
+function openStoryViewer(uid) {
+  const groups = storiesByUser();
+  svUser = Math.max(0, groups.findIndex((g) => g[0].uid === uid));
+  svIdx = 0;
+  $("storyViewer").classList.remove("hidden");
+  showStory();
+}
+function showStory() {
+  const groups = storiesByUser();
+  if (!groups.length) { closeStoryViewer(); return; }
+  if (svUser < 0) svUser = 0;
+  if (svUser >= groups.length) svUser = groups.length - 1;
+  const g = groups[svUser];
+  if (svIdx < 0) { if (svUser > 0) { svUser--; svIdx = groups[svUser].length - 1; } else svIdx = 0; }
+  if (svIdx >= g.length) { if (svUser < groups.length - 1) { svUser++; svIdx = 0; } else { closeStoryViewer(); return; } }
+  const s = groups[svUser][svIdx];
+  clearTimeout(svTimer);
+  paintAv($("svAv"), s);
+  $("svName").textContent = s.name;
+  $("svTime").textContent = timeAgo(s.ts);
+  const prog = $("svProg"); prog.innerHTML = "";
+  g.forEach((st, i) => { const seg = document.createElement("i"); const b = document.createElement("b"); if (i < svIdx) b.style.width = "100%"; seg.appendChild(b); prog.appendChild(seg); });
+  const body = $("svContent"); body.innerHTML = "";
+  svDur = 5000;
+  if (s.kind === "text") {
+    const d = document.createElement("div"); d.className = "sv-text"; d.style.background = s.bg || "#128C7E"; d.textContent = s.text || ""; body.appendChild(d);
+  } else if (s.media) {
+    const el = document.createElement(s.media.type === "video" ? "video" : "img");
+    el.src = mediaUrl(s.media.file);
+    if (s.media.type === "video") { el.autoplay = true; el.playsInline = true; el.controls = false; svDur = 30000; el.onloadedmetadata = () => { if (el.duration && el.duration > 0) svDur = Math.min(30000, Math.round(el.duration * 1000)); }; el.onended = () => { svIdx++; showStory(); }; }
+    body.appendChild(el);
+  }
+  if (!storySeen.includes(s.id)) { storySeen.push(s.id); saveSeen(); renderStories(); }
+  svT0 = performance.now();
+  const bar = prog.children[svIdx] && prog.children[svIdx].firstChild;
+  const tick = () => {
+    const k = Math.min(1, (performance.now() - svT0) / svDur);
+    if (bar) bar.style.width = (k * 100) + "%";
+    if (k < 1) svTimer = setTimeout(tick, 50);
+    else { svIdx++; showStory(); }
+  };
+  tick();
+}
+function closeStoryViewer() { clearTimeout(svTimer); const v = $("svContent").querySelector("video"); if (v) v.pause(); $("storyViewer").classList.add("hidden"); }
+$("svClose").onclick = closeStoryViewer;
+$("svPrev").onclick = () => { svIdx--; showStory(); };
+$("svNext").onclick = () => { svIdx++; showStory(); };
+$("svSend").onclick = async () => {
+  const groups = storiesByUser(); const g = groups[svUser]; if (!g) return;
+  const s = g[svIdx]; if (!s) return;
+  const text = $("svReplyTxt").value.trim();
+  if (!text) return;
+  $("svSend").disabled = true;
+  try {
+    await cpost("/api/chat/send", { text, replyTo: { type: "story", id: s.id, name: s.name, text: s.kind === "text" ? s.text : (s.kind === "video" ? "Video" : "Foto"), media: s.media || null } });
+    $("svReplyTxt").value = "";
+    closeStoryViewer();
+    await cpoll(false); msgs.scrollTop = msgs.scrollHeight;
+  } catch (e) { alert(e.message); }
+  $("svSend").disabled = false;
+};
+
+// ---- buat story ----
+let stKind = "text", stBg = STORY_BG[0], stFile = null;
+function buildStoryBg() { const row = $("stBgRow"); row.innerHTML = ""; STORY_BG.forEach((c) => { const b = document.createElement("button"); b.type = "button"; b.style.background = c; b.setAttribute("aria-label", "Warna " + c); b.setAttribute("aria-pressed", c === stBg); b.onclick = () => { stBg = c; buildStoryBg(); updateStoryPreview(); }; row.appendChild(b); }); }
+function setStoryKind(k) {
+  stKind = k;
+  ["stKText", "stKImage", "stKVideo"].forEach((id, i) => $(id).setAttribute("aria-pressed", ["text", "image", "video"][i] === k));
+  $("stTextBox").classList.toggle("hidden", k !== "text");
+  $("stFileBox").classList.toggle("hidden", k === "text");
+  $("stBgRow").classList.toggle("hidden", k !== "text");
+  if (k === "text") updateStoryPreview();
+  else if (stFile) renderStFilePreview();
+  else { const p = $("stPrev"); p.style.background = "#000"; p.textContent = k === "video" ? "Pilih video (maks 30 detik)." : "Pilih foto."; }
+}
+function updateStoryPreview() {
+  const p = $("stPrev");
+  if (stKind === "text") { p.style.background = stBg; p.textContent = $("stText").value.trim() || "Tulis story kamu…"; }
+}
+function renderStFilePreview() {
+  if (!stFile) return;
+  const p = $("stPrev"); p.style.background = "#000"; p.textContent = "";
+  const url = URL.createObjectURL(stFile);
+  const el = document.createElement(stFile.type.startsWith("video/") ? "video" : "img");
+  el.src = url; if (el.tagName === "VIDEO") { el.controls = true; el.playsInline = true; }
+  p.appendChild(el);
+}
+function openStorySheet() {
+  stKind = "text"; stBg = STORY_BG[0]; stFile = null;
+  $("stText").value = ""; $("stFile").value = ""; $("stErr").classList.add("hidden");
+  buildStoryBg(); setStoryKind("text");
+  $("storySheet").classList.remove("hidden");
+}
+$("stKText").onclick = () => setStoryKind("text");
+$("stKImage").onclick = () => setStoryKind("image");
+$("stKVideo").onclick = () => setStoryKind("video");
+$("stText").oninput = updateStoryPreview;
+$("stFile").onchange = async (e) => {
+  const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+  $("stErr").classList.add("hidden");
+  if (f.type.startsWith("video/")) {
+    if (f.size > 12 * 1024 * 1024) { $("stErr").textContent = "Video maksimal 12 MB."; $("stErr").classList.remove("hidden"); return; }
+    const dur = await getVideoDuration(f).catch(() => 0);
+    if (!checkStoryDuration(dur)) { $("stErr").textContent = "Video story maksimal 30 detik (video kamu " + Math.round(dur) + " detik). Potong dulu videonya."; $("stErr").classList.remove("hidden"); return; }
+  } else if (!f.type.startsWith("image/")) { $("stErr").textContent = "Pilih foto atau video."; $("stErr").classList.remove("hidden"); return; }
+  stFile = f;
+  renderStFilePreview();
+};
+function getVideoDuration(file) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const v = document.createElement("video"); v.preload = "metadata";
+    v.onloadedmetadata = () => { URL.revokeObjectURL(url); resolve(v.duration || 0); };
+    v.onerror = () => { URL.revokeObjectURL(url); reject(new Error("Tidak bisa membaca video.")); };
+    v.src = url;
+  });
+}
+function checkStoryDuration(sec) { return sec <= 30; }
+$("stSend").onclick = async () => {
+  $("stErr").classList.add("hidden");
+  $("stSend").disabled = true;
+  try {
+    let media = null;
+    if (stKind !== "text") {
+      if (!stFile) throw new Error(stKind === "video" ? "Pilih video dulu (maks 30 detik)." : "Pilih foto dulu.");
+      let blob = stFile;
+      if (stFile.type.startsWith("image/") && stFile.type !== "image/gif") { try { blob = await cShrink(stFile, 1280, false); } catch (er) { blob = stFile; } }
+      media = await cUpload(blob, "media");
+    }
+    const text = stKind === "text" ? $("stText").value.trim() : "";
+    if (stKind === "text" && !text) throw new Error("Tulis dulu story teksnya.");
+    await cpost("/api/chat/story", { kind: stKind, text, bg: stBg, media: media ? { url: media.url } : null });
+    $("storySheet").classList.add("hidden");
+    await loadStories();
+  } catch (e) { $("stErr").textContent = e.message; $("stErr").classList.remove("hidden"); }
+  $("stSend").disabled = false;
+};
+$("stClose").onclick = () => $("storySheet").classList.add("hidden");
+$("storySheet").onclick = (e) => { if (e.target === $("storySheet")) $("storySheet").classList.add("hidden"); };
+
+// ---- crop foto profil 1:1 ----
+function cropRect(imgW, imgH, zoom, ox, oy, V) {
+  const base = V / Math.min(imgW, imgH);
+  const k = base * zoom;
+  const dw = imgW * k, dh = imgH * k;
+  const cx = V / 2 + ox - dw / 2, cy = V / 2 + oy - dh / 2;
+  let sx = -cx / k, sy = -cy / k;
+  const sw = V / k, sh = V / k;
+  sx = Math.max(0, Math.min(imgW - sw, sx));
+  sy = Math.max(0, Math.min(imgH - sh, sy));
+  return { sx, sy, sw, sh };
+}
+function clampOffset(imgW, imgH, zoom, ox, oy, V) {
+  const base = V / Math.min(imgW, imgH);
+  const k = base * zoom;
+  const mx = Math.max(0, (imgW * k - V) / 2), my = Math.max(0, (imgH * k - V) / 2);
+  return { ox: Math.max(-mx, Math.min(mx, ox)), oy: Math.max(-my, Math.min(my, oy)) };
+}
+let cropImg = null, cropZoom = 1, cropOx = 0, cropOy = 0, cropDrag = null;
+const CROP_V = 280;
+function drawCrop() {
+  const cv = $("cropCv"); if (!cv || !cropImg) return;
+  const ctx = cv.getContext("2d");
+  const c = clampOffset(cropImg.width, cropImg.height, cropZoom, cropOx, cropOy, CROP_V);
+  cropOx = c.ox; cropOy = c.oy;
+  const base = CROP_V / Math.min(cropImg.width, cropImg.height);
+  const k = base * cropZoom;
+  const dw = cropImg.width * k, dh = cropImg.height * k;
+  ctx.fillStyle = "#000"; ctx.fillRect(0, 0, CROP_V, CROP_V);
+  ctx.drawImage(cropImg, CROP_V / 2 + cropOx - dw / 2, CROP_V / 2 + cropOy - dh / 2, dw, dh);
+  const pv = $("cropPrevCv"); const pctx = pv.getContext("2d");
+  const r = cropRect(cropImg.width, cropImg.height, cropZoom, cropOx, cropOy, CROP_V);
+  pctx.save(); pctx.beginPath(); pctx.arc(32, 32, 32, 0, Math.PI * 2); pctx.clip();
+  pctx.drawImage(cropImg, r.sx, r.sy, r.sw, r.sh, 0, 0, 64, 64); pctx.restore();
+}
+async function openCrop(file) {
+  try { cropImg = await createImageBitmap(file); }
+  catch (e) { $("pErr").textContent = "Foto tidak bisa dibaca."; $("pErr").classList.remove("hidden"); return; }
+  cropZoom = 1; cropOx = 0; cropOy = 0;
+  $("cropZoom").value = 1;
+  $("cropSheet").classList.remove("hidden");
+  drawCrop();
+}
+$("cropCv").addEventListener("pointerdown", (e) => { cropDrag = { x: e.clientX, y: e.clientY, ox: cropOx, oy: cropOy }; $("cropCv").setPointerCapture(e.pointerId); });
+$("cropCv").addEventListener("pointermove", (e) => { if (!cropDrag) return; cropOx = cropDrag.ox + (e.clientX - cropDrag.x); cropOy = cropDrag.oy + (e.clientY - cropDrag.y); drawCrop(); });
+$("cropCv").addEventListener("pointerup", () => { cropDrag = null; });
+$("cropZoom").oninput = (e) => { cropZoom = parseFloat(e.target.value) || 1; drawCrop(); };
+$("cropCv").addEventListener("wheel", (e) => { e.preventDefault(); cropZoom = Math.max(1, Math.min(3, cropZoom - e.deltaY * 0.001)); $("cropZoom").value = cropZoom; drawCrop(); }, { passive: false });
+$("cropCancel").onclick = () => $("cropSheet").classList.add("hidden");
+$("cropSave").onclick = async () => {
+  if (!cropImg) return;
+  $("cropSave").disabled = true;
+  try {
+    const r = cropRect(cropImg.width, cropImg.height, cropZoom, cropOx, cropOy, CROP_V);
+    const c = document.createElement("canvas"); c.width = c.height = 256;
+    c.getContext("2d").drawImage(cropImg, r.sx, r.sy, r.sw, r.sh, 0, 0, 256, 256);
+    const blob = await new Promise((res) => c.toBlob(res, "image/jpeg", 0.9));
+    const up = await cUpload(blob, "avatar");
+    draftAvatar = up.url.split("/media/")[1]; paintPav();
+    $("cropSheet").classList.add("hidden");
+  } catch (er) { $("pErr").textContent = er.message; $("pErr").classList.remove("hidden"); }
+  $("cropSave").disabled = false;
+};
 
 // ---- profil ----
 let draftAvatar, draftColor;
@@ -607,8 +1060,8 @@ $("prof").onclick = (e) => { if (e.target === $("prof")) $("prof").classList.add
 $("pName").oninput = paintPav;
 $("avFile").onchange = async (e) => {
   const f = e.target.files[0]; e.target.value = ""; if (!f) return;
-  try { const blob = await cShrink(f, 256, true); const r = await cUpload(blob, "avatar"); draftAvatar = r.url.split("/media/")[1]; paintPav(); }
-  catch (er) { $("pErr").textContent = er.message; $("pErr").classList.remove("hidden"); }
+  if (!f.type.startsWith("image/")) { $("pErr").textContent = "Pilih file gambar."; $("pErr").classList.remove("hidden"); return; }
+  openCrop(f);
 };
 $("pSave").onclick = async () => {
   $("pSave").disabled = true; $("pErr").classList.add("hidden");
@@ -662,5 +1115,5 @@ $("pSave").onclick = async () => {
 })();
 </script>
 </body>
-    </html>
-  
+  </html>
+                                                                              

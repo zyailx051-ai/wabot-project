@@ -25,6 +25,15 @@ const SECTIONS = [
     [`${P}smeme atas|bawah`, 'meme di atas foto'],
     [`${P}saudio`, 'video jadi stiker bersuara'],
     [`${P}stcktiktok <link>`, 'stiker dari komentar TikTok'],
+    [`${P}emojimix 😂 😭`, 'gabung 2 emoji jadi stiker'],
+    [`${P}take <pack> | <author>`, 'ambil stiker ke pack baru'],
+  ]],
+  ['🎭 HIBURAN', [
+    [`${P}khodam [@user]`, 'cek khodam kamu / orang lain'],
+    [`${P}katabijak`, 'kata-kata bijak acak'],
+    [`${P}bucin`, 'kata-kata bucin acak'],
+    [`${P}lawak`, 'lawakan receh acak'],
+    [`${P}galau`, 'kata-kata galau acak'],
   ]],
   ['🏮 GAMBAR & MEME', [
     [`${P}iqc <teks>`, 'chat iPhone palsu'],
@@ -64,6 +73,9 @@ const SECTIONS = [
     [`${P}ttstalk <user>`, 'info akun TikTok'],
     [`${P}lahelu <kata>`, 'cari meme di Lahelu'],
     [`${P}lirik <judul/lirik>`, 'cari lirik lagu'],
+    [`${P}getpp`, 'foto profil orang'],
+    [`${P}wanted`, 'foto profil jadi poster buronan'],
+    [`${P}toaudio`, 'video jadi audio MP3'],
   ]],
   ['🌸 AI', [
     [`${P}ai <pertanyaan>`, 'tanya AI langsung'],
@@ -89,6 +101,7 @@ const SECTIONS = [
     [`${P}uno help`, 'UNO bareng grup'],
     [`${P}kuis <tema>`, 'kuis horror/anime/bola'],
     [`${P}sambung kata`, 'sambung kata'],
+    [`${P}siapakahaku`, 'tebak tokoh/benda dari clue'],
   ]],
   ['⛩️ GRUP (admin)', [
     [`${P}kick · ${P}add`, 'keluarkan / tambah'],
@@ -96,6 +109,8 @@ const SECTIONS = [
     [`${P}hidetag <teks>`, 'tag semua diam-diam'],
     [`${P}antilink on/off`, 'blok link (sosmed dibiarkan)'],
     [`${P}antitagsw on/off`, 'hapus pesan tag grup di status'],
+    [`${P}antivirtex on/off`, 'hapus teks virus/virtex'],
+    [`${P}antispam on/off`, 'hapus pesan spam (>6 pesan/10 detik)'],
     [`${P}antikudeta on/off`, 'cegah ambil alih admin'],
     [`${P}welcome on/off`, 'sambutan member baru'],
     [`${P}setwelcome <teks>`, 'atur teks sambutan custom'],

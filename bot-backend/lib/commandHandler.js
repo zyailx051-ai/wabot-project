@@ -24,6 +24,19 @@ const aiimage = require('../commands/aiimage');
 const quiz = require('../commands/quiz');
 const sambung = require('../commands/sambung');
 const reactch = require('../commands/reactch');
+const antivirtex = require('../commands/antivirtex');
+const getpp = require('../commands/getpp');
+const emojimix = require('../commands/emojimix');
+const khodam = require('../commands/khodam');
+const take = require('../commands/take');
+const wanted = require('../commands/wanted');
+const toaudio = require('../commands/toaudio');
+const antispam = require('../commands/antispam');
+const katabijak = require('../commands/katabijak');
+const siapakahaku = require('../commands/siapakahaku');
+const bucin = require('../commands/bucin');
+const lawak = require('../commands/lawak');
+const galau = require('../commands/galau');
 
 const PREFIX = process.env.BOT_PREFIX || '.';
 
@@ -80,6 +93,8 @@ async function handleMessage(sock, msg, io) {
   // terpusat di lib/moderation.js.
   if (await antitagsw.checkAntiTagSw(sock, msg, jid, senderJid)) return;
   if (await group.checkAntilink(sock, msg, jid, senderJid, text)) return;
+  if (await antivirtex.checkAntiVirtex(sock, msg, jid, senderJid, text)) return;
+  if (await antispam.checkAntiSpam(sock, msg, jid, senderJid)) return;
 
   if (await uno.handleSticker(sock, msg, jid, senderJid)) return;
   if (await uno.handleButtonReply(sock, msg, jid, senderJid)) return;
@@ -89,6 +104,7 @@ async function handleMessage(sock, msg, io) {
   if (!text.startsWith(PREFIX)) {
     if (await quiz.handleAnswer(sock, msg, jid, senderJid, text)) return; // jawaban kuis (A/B/C/D)
     if (await sambung.handleWord(sock, msg, jid, senderJid, text)) return; // sambung kata
+    if (await siapakahaku.handleAnswer(sock, msg, jid, senderJid, text)) return; // jawaban siapakahaku
     await ai.handleChatAi(sock, msg, jid, senderJid, text); // mode .chatai on
     return;
   }
@@ -147,6 +163,17 @@ async function handleMessage(sock, msg, io) {
     qrcode: () => tools.cmdQrcode(sock, msg, jid, argText),
     kurs: () => tools.cmdKurs(sock, msg, jid, argText),
     fakta: () => tools.cmdFakta(sock, msg, jid),
+    getpp: () => getpp.cmdGetPP(sock, msg, jid, senderJid),
+    emojimix: () => emojimix.cmdEmojiMix(sock, msg, jid, argText),
+    khodam: () => khodam.cmdKhodam(sock, msg, jid, senderJid),
+    take: () => take.cmdTake(sock, msg, jid, argText),
+    wanted: () => wanted.cmdWanted(sock, msg, jid, senderJid),
+    toaudio: () => toaudio.cmdToAudio(sock, msg, jid),
+    katabijak: () => katabijak.cmdKataBijak(sock, msg, jid),
+    siapakahaku: () => siapakahaku.cmdSiapakahaku(sock, msg, jid, senderJid, argText),
+    bucin: () => bucin.cmdBucin(sock, msg, jid),
+    lawak: () => lawak.cmdLawak(sock, msg, jid),
+    galau: () => galau.cmdGalau(sock, msg, jid),
     chatai: () => ai.cmdChatAi(sock, msg, jid, senderJid, argText),
     ai: () => ai.cmdAsk(sock, msg, jid, senderJid, argText),
     lahelu: () => extra2.cmdLahelu(sock, msg, jid, argText),
@@ -185,6 +212,8 @@ async function handleMessage(sock, msg, io) {
     hidetag: () => group.cmdHidetag(sock, msg, jid, senderJid, argText),
     antilink: () => group.cmdAntilink(sock, msg, jid, senderJid, argText),
     antitagsw: () => antitagsw.cmdAntiTagSw(sock, msg, jid, senderJid, argText),
+    antivirtex: () => antivirtex.cmdAntiVirtex(sock, msg, jid, senderJid, argText),
+    antispam: () => antispam.cmdAntiSpam(sock, msg, jid, senderJid, argText),
     welcome: () => group.cmdWelcome(sock, msg, jid, senderJid, argText),
     goodbye: () => group.cmdGoodbye(sock, msg, jid, senderJid, argText),
     setwelcome: () => group.cmdSetWelcome(sock, msg, jid, senderJid, argText),

@@ -3,6 +3,7 @@ const {
   DisconnectReason,
   useMultiFileAuthState,
   fetchLatestBaileysVersion,
+  fetchLatestWaWebVersion,
   makeCacheableSignalKeyStore,
   Browsers,
   getAggregateVotesInPollMessage,
@@ -16,6 +17,7 @@ const { handleGroupParticipantsUpdate } = require('../commands/group');
 const { getGroupStatusMentionTarget, isStatusMention } = require('../commands/antitagsw');
 const stats = require('./stats');
 const { getGroupSettings } = require('./store');
+const { resolveVersion } = require('./waVersion');
 const aiCmd = require('../commands/ai');
 const lidmap = require('./lidmap');
 const quizCmd = require('../commands/quiz');
@@ -125,13 +127,16 @@ async function startConnection(io, handleMessage) {
     }
     const { state, saveCreds } = await useMultiFileAuthState(AUTH_DIR);
 
-    let version;
-    try {
-      ({ version } = await withTimeout(fetchLatestBaileysVersion(), 8000, 'ambil versi'));
-      log('versi WhatsApp Web:', Array.isArray(version) ? version.join('.') : version);
-    } catch (e) {
-      log('gagal ambil versi terbaru, pakai bawaan:', e.message);
-    }
+    // Versi WhatsApp Web: ambil yang TERBARU dari web.whatsapp.com dulu
+    // (fetchLatestBaileysVersion ketinggalan sejak Juli 2026 dan bikin
+    // WhatsApp menolak koneksi dengan 405). resolveVersion selalu
+    // mengembalikan versi yang valid — tidak pernah undefined.
+    const { version, source } = await resolveVersion({
+      fetchWaWeb: typeof fetchLatestWaWebVersion === 'function' ? fetchLatestWaWebVersion : undefined,
+      fetchBaileys: typeof fetchLatestBaileysVersion === 'function' ? fetchLatestBaileysVersion : undefined,
+      log: (...a) => log(...a),
+    });
+    log('versi koneksi:', version.join('.'), '(sumber:', source + ')');
 
     thisSock = makeWASocket({
       ...(version ? { version } : {}),
@@ -410,4 +415,4 @@ return {
 }
 
 module.exports = { createConn };
-                                               
+

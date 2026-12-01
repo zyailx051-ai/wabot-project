@@ -13,6 +13,8 @@ const DEFAULT_GROUP = {
   antilinkWarn: false,
   antitagsw: false,
   antitagswWarn: false,
+  antivirtex: false,
+  antispam: false,
   welcome: false,
   welcomeText: null,
   goodbye: false,
@@ -73,3 +75,4 @@ function resetWarn(jid, kind, user) {
 }
 
 module.exports = { getGroupSettings, setGroupSetting, addWarn, resetWarn, DEFAULT_GROUP };
+    

@@ -9,7 +9,7 @@
     "dev": "nodemon index.js"
   },
   "dependencies": {
-    "@whiskeysockets/baileys": "^6.7.9",
+    "@whiskeysockets/baileys": "^6.7.24",
     "@hapi/boom": "^10.0.1",
     "@napi-rs/canvas": "^0.1.53",
     "axios": "^1.7.7",

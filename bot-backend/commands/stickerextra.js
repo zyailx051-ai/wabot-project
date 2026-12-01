@@ -133,6 +133,122 @@ function addExif(webp, exif, w = 512, h = 512) {
   return Buffer.concat([riff, body]);
 }
 
+// ---------- file pack .wastickers ----------
+// Format .wastickers (terverifikasi): file ZIP berisi title.txt (nama pack),
+// author.txt (publisher), tray.png (PNG 96x96), sticker_1.webp, ... (3-30).
+// BUKAN contents.json (itu untuk aplikasi Android/iOS, bukan isi file ini).
+// Cara pakai: user ketuk file di chat -> dibuka aplikasi Sticker Maker
+// (gratis) -> Add to WhatsApp -> seluruh pack masuk tray SEKALIGUS.
+// WhatsApp sendiri tidak bisa membuka file .wastickers — batasan ini
+// ditulis jujur di pesan bot.
+const WASTICKERS_MIN = 3;
+const WASTICKERS_MAX_STATIC_KB = 100;
+const WASTICKERS_MAX_ANIM_KB = 500;
+
+// Pack-id DETERMINISTIK per konten (tanpa Date.now()): perintah ulang
+// dengan link yang sama menyatu ke pack yang sama.
+function stickerPackIds(awemeId) {
+  return { static: 'tt-' + awemeId, animated: 'tt-' + awemeId + 'a' };
+}
+
+function sanitizeFileName(name) {
+  return String(name || 'Sticker').replace(/[\\/:*?"<>|]/g, '').trim().slice(0, 40) || 'Sticker';
+}
+
+const CRC_TABLE = (() => {
+  const table = new Uint32Array(256);
+  for (let n = 0; n < 256; n++) {
+    let c = n;
+    for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1;
+    table[n] = c >>> 0;
+  }
+  return table;
+})();
+
+function crc32(buf) {
+  let c = 0xFFFFFFFF;
+  for (let i = 0; i < buf.length; i++) c = CRC_TABLE[(c ^ buf[i]) & 0xFF] ^ (c >>> 8);
+  return (c ^ 0xFFFFFFFF) >>> 0;
+}
+
+// ZIP "stored" (tanpa kompresi) murni Node — tanpa dependensi baru,
+// tanpa CLI zip (belum tentu ada di Railway).
+function zipStore(entries) {
+  const localParts = [];
+  const centralParts = [];
+  let offset = 0;
+  for (const { name, data } of entries) {
+    const nameBuf = Buffer.from(name, 'utf8');
+    const crc = crc32(data);
+    const local = Buffer.alloc(30);
+    local.writeUInt32LE(0x04034b50, 0); // local file header
+    local.writeUInt16LE(20, 4); // version needed
+    local.writeUInt16LE(0x0800, 6); // flags: UTF-8
+    local.writeUInt16LE(0, 8); // method: stored
+    local.writeUInt16LE(0, 10); // mod time
+    local.writeUInt16LE(0, 12); // mod date
+    local.writeUInt32LE(crc, 14);
+    local.writeUInt32LE(data.length, 18);
+    local.writeUInt32LE(data.length, 22);
+    local.writeUInt16LE(nameBuf.length, 26);
+    local.writeUInt16LE(0, 28); // extra len
+    localParts.push(local, nameBuf, data);
+    const central = Buffer.alloc(46);
+    central.writeUInt32LE(0x02014b50, 0); // central directory header
+    central.writeUInt16LE(20, 4); // version made by
+    central.writeUInt16LE(20, 6); // version needed
+    central.writeUInt16LE(0x0800, 8); // flags: UTF-8
+    central.writeUInt16LE(0, 10); // method: stored
+    central.writeUInt16LE(0, 12); // mod time
+    central.writeUInt16LE(0, 14); // mod date
+    central.writeUInt32LE(crc, 16);
+    central.writeUInt32LE(data.length, 20);
+    central.writeUInt32LE(data.length, 24);
+    central.writeUInt16LE(nameBuf.length, 28);
+    central.writeUInt16LE(0, 30); // extra len
+    central.writeUInt16LE(0, 32); // comment len
+    central.writeUInt16LE(0, 34); // disk
+    central.writeUInt16LE(0, 36); // internal attrs
+    central.writeUInt32LE(0, 38); // external attrs
+    central.writeUInt32LE(offset, 42);
+    centralParts.push(central, nameBuf);
+    offset += 30 + nameBuf.length + data.length;
+  }
+  const centralSize = centralParts.reduce((s, b) => s + b.length, 0);
+  const end = Buffer.alloc(22);
+  end.writeUInt32LE(0x06054b50, 0); // end of central directory
+  end.writeUInt16LE(0, 4);
+  end.writeUInt16LE(0, 6);
+  end.writeUInt16LE(entries.length, 8);
+  end.writeUInt16LE(entries.length, 10);
+  end.writeUInt32LE(centralSize, 12);
+  end.writeUInt32LE(offset, 16);
+  end.writeUInt16LE(0, 20);
+  return Buffer.concat([...localParts, ...centralParts, end]);
+}
+
+// Bangun buffer file .wastickers dari stiker-stiker satu pack.
+// webps: [{ buf, animated }]. Hanya stiker yang memenuhi batas ukuran
+// (statis <100KB, animasi <500KB) yang masuk file pack; sisanya tetap
+// terkirim sebagai stiker chat. Mengembalikan null kalau isi pack
+// kurang dari 3 stiker (syarat minimum). tray.png = stiker pertama
+// diubah jadi PNG 96x96.
+async function buildWastickers(packName, author, webps) {
+  const eligible = webps.filter((w) => w.buf.length < (w.animated ? WASTICKERS_MAX_ANIM_KB : WASTICKERS_MAX_STATIC_KB) * 1024);
+  if (eligible.length < WASTICKERS_MIN) return null;
+  const tray = await sharp(eligible[0].buf, { pages: 1 })
+    .resize(96, 96, { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } })
+    .png()
+    .toBuffer();
+  const entries = [
+    { name: 'title.txt', data: Buffer.from(packName, 'utf8') },
+    { name: 'author.txt', data: Buffer.from(author, 'utf8') },
+    { name: 'tray.png', data: tray },
+    ...eligible.map((w, i) => ({ name: `sticker_${i + 1}.webp`, data: w.buf })),
+  ];
+  return { buffer: zipStore(entries), count: eligible.length };
+}
+
 // gambar/GIF/WebP (animasi ikut) -> stiker 512x512 WebP
 async function anyToSticker(buffer) {
   let q = 80;
@@ -246,7 +362,7 @@ async function cmdStickerTiktok(sock, msg, jid, argText) {
   const [linkPart, packPart] = String(argText || '').split('|');
   const url = ((linkPart || '').match(/https?:\/\/\S+/) || [])[0];
   if (!url || !/tiktok\.com/i.test(url)) {
-    return sock.sendMessage(jid, { text: '🎵 *.stcktiktok <link TikTok>*\nContoh: *.stcktiktok https://vt.tiktok.com/xxxxx*\nOpsional nama pack: *.stcktiktok <link> | Pack Lucu*\n\nBot mengambil stiker yang dipakai orang di komentar postingan itu, lalu mengirimnya sebagai pack stiker (stiker statis dan animasi dipisah jadi 2 pack, karena WhatsApp tidak membolehkan keduanya dalam satu pack).' }, { quoted: msg });
+    return sock.sendMessage(jid, { text: '🎵 *.stcktiktok <link TikTok>*\nContoh: *.stcktiktok https://vt.tiktok.com/xxxxx*\nOpsional nama pack: *.stcktiktok <link> | Pack Lucu*\n\nBot mengambil stiker yang dipakai orang di komentar postingan itu, lalu mengirimnya sebagai pack stiker (stiker statis dan animasi dipisah jadi 2 pack, karena WhatsApp tidak membolehkan keduanya dalam satu pack).\n\nSetelah stiker terkirim, bot juga mengirim file pack *.wastickers* — ketuk file itu lalu buka dengan aplikasi Sticker Maker (gratis) supaya semua stiker masuk ke tray sekaligus.' }, { quoted: msg });
   }
   const { resolveTiktokUrl, fetchBuffer } = require('./downloader');
   const fullUrl = await resolveTiktokUrl(url);
@@ -300,12 +416,16 @@ async function cmdStickerTiktok(sock, msg, jid, argText) {
   const author = (process.env.BOT_NAME || 'WaBot').slice(0, 30);
   // DUA pack terpisah (statis vs animasi) — jangan dicampur, WhatsApp
   // tidak membolehkan satu pack berisi keduanya.
-  const ts = Date.now();
   const packAnim = (pack + ' 🎬').slice(0, 40);
-  const exifStatic = buildExif(pack, author, 'tt-' + awemeId + '-' + ts);
-  const exifAnim = buildExif(packAnim, author, 'tt-' + awemeId + '-' + ts + 'a');
+  // Pack-id deterministik per konten (tanpa Date.now()): perintah ulang
+  // dengan link yang sama menyatu ke pack yang sama.
+  const packIds = stickerPackIds(awemeId);
+  const exifStatic = buildExif(pack, author, packIds.static);
+  const exifAnim = buildExif(packAnim, author, packIds.animated);
   let nStatic = 0;
   let nAnim = 0;
+  const staticWebps = [];
+  const animWebps = [];
   for (const u of urls) {
     if (nStatic >= 30 && nAnim >= 30) break;
     try {
@@ -315,13 +435,50 @@ async function cmdStickerTiktok(sock, msg, jid, argText) {
       if (!animated && nStatic >= 30) continue;
       const out = addExif(webp, animated ? exifAnim : exifStatic);
       await sock.sendMessage(jid, { sticker: out }, { quoted: msg });
-      if (animated) nAnim++; else nStatic++;
+      if (animated) { nAnim++; animWebps.push({ buf: out, animated: true }); }
+      else { nStatic++; staticWebps.push({ buf: out, animated: false }); }
     } catch (e) {
       console.error('[stickertiktok] gagal satu stiker:', e.message);
     }
   }
   const n = nStatic + nAnim;
   if (!n) return sock.sendMessage(jid, { text: '❌ Stikernya ketemu tapi gagal diunduh/diubah.' }, { quoted: msg });
+
+  // File .wastickers: satu file per pack — inilah yang bikin semua stiker
+  // bisa diambil SEKALIGUS (ketuk file -> Sticker Maker -> Tambah ke
+  // WhatsApp). Kalau pembuatan/pengiriman file gagal, bot TIDAK crash dan
+  // stiker yang sudah terkirim tetap terkirim.
+  const packStates = [];
+  for (const [packName, list] of [[pack, staticWebps], [packAnim, animWebps]]) {
+    if (!list.length) continue;
+    const st = { packName, sent: list.length, file: null, fileCount: 0, fileSent: false, tooFew: false, tooBig: false, error: null };
+    try {
+      const built = await buildWastickers(packName, author, list);
+      if (built) { st.file = built.buffer; st.fileCount = built.count; }
+      else if (list.length < WASTICKERS_MIN) st.tooFew = true;
+      else st.tooBig = true; // >=3 stiker terkirim, tapi yang memenuhi batas ukuran file pack <3
+    } catch (e) {
+      st.error = e;
+      console.error('[stickertiktok] gagal buat file pack:', e.message);
+    }
+    packStates.push(st);
+  }
+  for (const st of packStates) {
+    if (!st.file) continue;
+    try {
+      await sock.sendMessage(jid, {
+        document: st.file,
+        fileName: sanitizeFileName(st.packName) + '.wastickers',
+        mimetype: 'application/octet-stream',
+        caption: `📦 *${st.packName}* — ${st.fileCount} stiker\n\nCara ambil SEMUA sekaligus:\n1. Ketuk file ini → buka dengan aplikasi *Sticker Maker* (gratis, Play Store / App Store)\n2. Pilih *Add to WhatsApp*\n3. Semua ${st.fileCount} stiker langsung masuk ke tray stiker HP lu\n\nWajib ada aplikasi Sticker Maker — WhatsApp sendiri tidak bisa membuka file .wastickers.`,
+      }, { quoted: msg });
+      st.fileSent = true;
+    } catch (e) {
+      st.error = e;
+      console.error('[stickertiktok] gagal kirim file pack:', e.message);
+    }
+  }
+
   let t = '';
   if (nStatic && nAnim) {
     t = `✅ Pack *${pack}* — ${nStatic} stiker statis\n✅ Pack *${packAnim}* — ${nAnim} stiker animasi`;
@@ -330,10 +487,27 @@ async function cmdStickerTiktok(sock, msg, jid, argText) {
   } else {
     t = `✅ Pack *${pack}* — ${nStatic} stiker dari komentar`;
   }
-  t += '\n\nCara pasang pack: ketuk salah satu stiker di atas → *Lihat pack stiker* → *Tambah*. Seluruh isi pack langsung masuk ke stiker HP lu, nggak perlu simpan satu-satu.';
+  const fileOk = packStates.filter((s) => s.fileSent);
+  const fileFail = packStates.filter((s) => (s.file || s.error) && !s.fileSent);
+  const fileFew = packStates.filter((s) => s.tooFew);
+  const fileBig = packStates.filter((s) => s.tooBig);
+  t += '\n\n*Cara ambil pack:*';
+  if (fileOk.length) {
+    t += '\n📦 *File pack sudah terkirim di atas* — ketuk file .wastickers → buka dengan aplikasi *Sticker Maker* → *Tambah ke WhatsApp*. Semua stiker masuk sekaligus, nggak perlu simpan satu-satu.';
+  }
+  t += '\n👆 Atau ketuk salah satu stiker di atas → *Lihat pack stiker* → *Tambah*.';
+  if (fileFew.length) {
+    t += `\n\nℹ️ File pack untuk *${fileFew.map((s) => s.packName).join(', ')}* tidak dibuat karena isinya kurang dari 3 stiker (syarat minimum 1 pack). Ambil lewat "Lihat pack stiker" di atas.`;
+  }
+  if (fileBig.length) {
+    t += `\n\nℹ️ File pack untuk *${fileBig.map((s) => s.packName).join(', ')}* tidak dibuat karena stikernya melebihi batas ukuran file pack (statis 100 KB, animasi 500 KB). Stikernya tetap terkirim di atas — ambil lewat "Lihat pack stiker".`;
+  }
+  if (fileFail.length) {
+    t += `\n\n⚠️ File pack untuk *${fileFail.map((s) => s.packName).join(', ')}* gagal dibuat/dikirim, tapi stikernya tetap terkirim di atas — ambil lewat "Lihat pack stiker".`;
+  }
+  t += '\n\nCatatan jujur: stiker di chat memang terkirim satu-satu — itu cara kerja WhatsApp, tidak ada cara mengirim 1 pack sebagai 1 pesan. File .wastickers di ataslah yang bikin semuanya keambil sekaligus (butuh aplikasi Sticker Maker, gratis).';
   await sock.sendMessage(jid, { text: t }, { quoted: msg });
 }
 
-module.exports = { cmdSaudio, cmdStickerTiktok, _test: { addExif, buildExif, isAnimatedWebp, collectStickerUrls, commentSources, apifyStickers } };
-
-  
+module.exports = { cmdSaudio, cmdStickerTiktok, _test: { addExif, buildExif, isAnimatedWebp, collectStickerUrls, commentSources, apifyStickers, buildWastickers, zipStore, crc32, stickerPackIds, sanitizeFileName } };
+      

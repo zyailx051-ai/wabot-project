@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Beli Premium — WaBot</title>
+<meta name="description" content="Beli Premium WaBot: Paket Biasa Rp 2.000 / 30 hari atau Paket Standar. Isi form, bayar, langsung aktif.">
+<script>
+// Guard login: halaman Premium hanya untuk yang sudah login.
+// Kalau belum ada sesi, lempar ke login.html?next=premium.html (plus ?plan= kalau ada).
+(function () {
+  try {
+    var s = JSON.parse(localStorage.getItem("wabot_session") || "null");
+    if (!s || !s.email) location.replace("login.html?next=" + encodeURIComponent("premium.html" + location.search));
+  } catch (e) { location.replace("login.html?next=" + encodeURIComponent("premium.html" + location.search)); }
+})();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f4f1fe;--bg2:#ffffff;--panel:rgba(255,255,255,.65);--panel2:rgba(255,255,255,.55);--line:rgba(28,28,30,.10);--line2:rgba(28,28,30,.18);--tx:#1c1c1e;--mu:#6e6e73;--mu2:#8e8e93;--ac:#1da851;--ac-dk:#128C7E;--acd:#ffffff;--warn:#b8860b;--bad:#ff3b30;--gold:#8a6d1f;--gold2:#b88a3c;--gold-bg:#fdf3d7;--gold-line:#d4aa5c;--r:16px;--r-lg:22px;--sh:0 10px 30px rgba(124,58,237,.12);color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;background-color:#f4f1fe;color:var(--tx);font:16px/1.6 "DM Sans",system-ui,sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+body::before{content:"";position:fixed;inset:-6%;z-index:-1;pointer-events:none;background-image:radial-gradient(560px 420px at 12% 8%,rgba(167,139,250,.55),transparent 70%),radial-gradient(640px 460px at 88% 12%,rgba(125,211,252,.55),transparent 70%),radial-gradient(520px 420px at 82% 78%,rgba(110,231,183,.5),transparent 70%),radial-gradient(560px 420px at 8% 82%,rgba(251,207,232,.55),transparent 70%),radial-gradient(420px 320px at 55% 45%,rgba(253,230,138,.45),transparent 70%);animation:auroraDrift 26s ease-in-out infinite alternate}
+body::after{content:"";position:fixed;inset:-6%;z-index:-1;pointer-events:none;background-image:radial-gradient(480px 360px at 70% 30%,rgba(196,181,253,.5),transparent 70%),radial-gradient(520px 380px at 25% 65%,rgba(147,197,253,.5),transparent 70%),radial-gradient(420px 320px at 60% 85%,rgba(249,168,212,.4),transparent 70%);animation:auroraDrift 32s ease-in-out infinite alternate-reverse}
+@keyframes auroraDrift{from{transform:translate3d(0,0,0) scale(1)}to{transform:translate3d(2.5%,-2%,0) scale(1.07)}}
+h1,h2,h3{font-family:"Bricolage Grotesque","DM Sans",sans-serif;line-height:1.15;margin:0}
+.wrap{max-width:720px;margin:0 auto;padding:0 20px;animation:fadeUp .4s ease both}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:18px 0}
+.logo{font-family:"Bricolage Grotesque";font-weight:800;font-size:20px;letter-spacing:-.02em}
+.logo i{color:var(--ac);font-style:normal}
+.btn{text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:999px;min-height:48px;padding:13px 24px;font-weight:700;cursor:pointer;background:linear-gradient(135deg,#7c3aed,#2563eb,#06b6d4);color:#fff;transition:transform .2s ease,box-shadow .2s ease,background .2s ease,opacity .2s ease}
+.btn:hover{transform:translateY(-1px);box-shadow:0 8px 20px rgba(37,99,235,.35);background:linear-gradient(135deg,#8b5cf6,#3b82f6,#22d3ee)}
+.btn:active{transform:scale(.97);box-shadow:none}
+.btn:disabled{opacity:.5;cursor:not-allowed;transform:none;box-shadow:none}
+.btn.ghost{background:rgba(255,255,255,.7);border:1px solid rgba(255,255,255,.9);color:var(--tx)}
+.btn.ghost:hover{background:rgba(255,255,255,.95);border-color:var(--line2)}
+.btn.gold{background:linear-gradient(135deg,#e0bc72,#c39a45);color:#1a1204}
+.btn.gold:hover{background:linear-gradient(135deg,#e8c87f,#cfa54e)}
+.btn.sm{min-height:40px;padding:9px 16px;font-size:14px}
+.hidden{display:none!important}
+.hero{padding:36px 0 10px;text-align:center}
+.hero .badge{display:inline-block;background:var(--gold-bg);color:var(--gold);border:1px solid var(--gold-line);border-radius:999px;padding:6px 14px;font-weight:700;font-size:14px}
+.hero h1{font-size:clamp(40px,11vw,64px);font-weight:800;letter-spacing:-.03em;margin-top:14px}
+.price{font-size:clamp(28px,8vw,40px);font-weight:800;color:var(--gold);margin:12px 0 4px}
+.price small{font-size:16px;color:var(--mu);font-weight:400}
+.hero p{color:var(--mu);max-width:46ch;margin:10px auto 0}
+.card{background:var(--panel);border:1px solid rgba(255,255,255,.8);border-radius:var(--r-lg);padding:24px;margin:18px 0;box-shadow:var(--sh);backdrop-filter:blur(18px) saturate(160%);-webkit-backdrop-filter:blur(18px) saturate(160%)}
+.card h2{font-size:22px;margin-bottom:4px}
+.card .sub{color:var(--mu);margin:0 0 18px;font-size:15px}
+.feat{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.feat li{background:rgba(255,255,255,.55);border:1px solid var(--line);border-radius:12px;padding:12px 14px;transition:border-color .2s ease}
+.feat li:hover{border-color:var(--line2)}
+.feat b{color:var(--ac)}
+/* kartu paket */
+.plans{display:grid;gap:14px}
+@media(min-width:560px){.plans{grid-template-columns:1fr 1fr}}
+.plan{background:rgba(255,255,255,.55);border:1px solid var(--line);border-radius:16px;padding:20px;cursor:pointer;transition:border-color .2s ease,transform .2s ease,box-shadow .2s ease}
+.plan:hover{border-color:var(--line2);transform:translateY(-2px)}
+.plan.sel{border-color:#d4aa5c;box-shadow:0 0 0 1px #d4aa5c,0 10px 24px rgba(124,58,237,.14)}
+.plan .tag{display:inline-block;background:var(--gold-bg);color:var(--gold);border:1px solid var(--gold-line);border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700;margin-bottom:8px}
+.plan h3{font-size:20px}
+.plan .pprice{font-size:26px;font-weight:800;color:var(--gold);margin:6px 0 2px}
+.plan .pprice small{font-size:14px;color:var(--mu);font-weight:400}
+.plan ul{list-style:none;margin:12px 0 16px;padding:0;display:grid;gap:8px;font-size:14px;color:var(--tx)}
+.plan ul li:before{content:"✓ ";color:var(--ac);font-weight:700}
+.plan .btn{width:100%}
+label{display:block;font-size:14px;color:var(--mu);margin:14px 0 6px}
+input[type=text],input[type=tel],input[type=email]{width:100%;background:rgba(255,255,255,.7);border:1px solid rgba(28,28,30,.08);border-radius:12px;padding:13px 14px;font-size:16px;outline:0;transition:border-color .2s ease,box-shadow .2s ease}
+input:focus{border-color:var(--ac);box-shadow:0 0 0 3px rgba(29,168,81,.16)}
+.pay{display:grid;gap:8px}
+.pay label{display:flex;gap:10px;align-items:center;background:rgba(255,255,255,.55);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:0;cursor:pointer;color:var(--tx);font-size:16px;transition:border-color .2s ease,background .2s ease}
+.pay label:hover{border-color:var(--line2)}
+.pay label:has(input:checked){border-color:var(--ac);background:rgba(29,168,81,.10)}
+.pay input{accent-color:var(--ac);width:18px;height:18px}
+.planpick{display:grid;gap:8px}
+.planpick label{display:flex;gap:10px;align-items:center;background:rgba(255,255,255,.55);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:0;cursor:pointer;color:var(--tx);font-size:16px;transition:border-color .2s ease,background .2s ease}
+.planpick label:hover{border-color:var(--line2)}
+.planpick label:has(input:checked){border-color:#d4aa5c;background:#fdf3d7}
+.planpick input{accent-color:var(--gold);width:18px;height:18px}
+.err{color:var(--bad);font-size:14px;margin:10px 0 0}
+.ok{color:var(--ac);font-size:14px;margin:10px 0 0}
+.note{color:var(--mu);font-size:13px;margin:12px 0 0}
+.orderid{font-family:ui-monospace,Menlo,monospace;font-size:26px;font-weight:700;letter-spacing:.08em;text-align:center;padding:16px 8px;background:rgba(255,255,255,.7);border:1px dashed #d4aa5c;border-radius:14px;margin:10px 0;color:var(--gold);word-break:break-all}
+.payinfo{background:rgba(255,255,255,.55);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin:10px 0}
+.payinfo b{color:var(--tx)}
+.qrimg{display:block;margin:10px auto;max-width:220px;width:100%;border-radius:12px;background:#fff;padding:8px}
+.steps{counter-reset:s;list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.steps li{counter-increment:s;display:grid;grid-template-columns:32px 1fr;gap:10px;align-items:start}
+.steps li:before{content:counter(s);display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:rgba(255,255,255,.7);border:1px solid var(--line);color:var(--ac);font-weight:700;flex:none}
+footer{padding:30px 0 40px;color:var(--mu);font-size:14px;text-align:center}
+code{font-family:ui-monospace,Menlo,monospace;font-size:.88em;background:rgba(124,58,237,.10);border:1px solid rgba(124,58,237,.25);border-radius:6px;padding:1px 6px;color:#6d28d9}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <div class="top"><div class="logo">wa<i>bot</i></div><a class="btn ghost sm" href="index.html">← Beranda</a></div>
+
+  <section class="hero">
+    <span class="badge">💎 PREMIUM</span>
+    <h1>Beli Premium</h1>
+    <div class="price"><span id="priceTx">Rp 2.000</span> <small>/ <span id="daysTx">30</span> hari</small></div>
+    <p><b id="planTx">Paket Biasa</b> — pilih paket di bawah, bayar sekali, langsung aktif tanpa nunggu owner.</p>
+  </section>
+
+  <!-- PILIH PAKET -->
+  <section class="card">
+    <h2>Pilih paket</h2>
+    <p class="sub">Tekan "Pilih Paket ini" — form di bawah otomatis ikut paket yang kamu pilih.</p>
+    <div class="plans" id="planCards"></div>
+  </section>
+
+  <section class="card">
+    <h2>Yang kamu dapat — <span id="featPlanTx">Paket Biasa</span></h2>
+    <p class="sub">Selama masa aktif, nomor WhatsApp kamu bisa pakai:</p>
+    <ul class="feat" id="featList"></ul>
+    <p class="note">Premium dihitung per nomor WhatsApp. Kalau ganti nomor, beli lagi untuk nomor baru.</p>
+  </section>
+
+  <!-- LANGKAH 1: FORM -->
+  <section class="card" id="stepForm">
+    <h2>1. Isi data pembelian</h2>
+    <p class="sub">Isi dengan benar — Premium akan diaktifkan ke nomor ini.</p>
+    <label>Paket yang dibeli</label>
+    <div class="planpick" id="planPick"></div>
+    <label for="fName">Nama</label>
+    <input type="text" id="fName" maxlength="50" placeholder="Nama kamu" autocomplete="name">
+    <label for="fPhone">Nomor WhatsApp yang mau di-Premium-kan</label>
+    <input type="tel" id="fPhone" inputmode="numeric" placeholder="628123456789" autocomplete="tel">
+    <p class="note">Format: 628xxx (tanpa +, tanpa 0 di depan, tanpa spasi).</p>
+    <label for="fEmail">Email</label>
+    <input type="email" id="fEmail" placeholder="nama@gmail.com" autocomplete="email">
+    <p class="note">Email ini dipakai untuk <code>.amsend</code> — pakai email yang bisa kamu buka.</p>
+    <label>Metode bayar</label>
+    <div class="pay" id="payMethods">
+      <label><input type="radio" name="method" value="qris" checked> QRIS <span style="color:var(--mu);font-size:14px">— scan kode QR</span></label>
+      <label><input type="radio" name="method" value="dana"> DANA <span style="color:var(--mu);font-size:14px" id="danaTx"></span></label>
+      <label><input type="radio" name="method" value="gopay"> GoPay <span style="color:var(--mu);font-size:14px" id="gopayTx"></span></label>
+    </div>
+    <p class="err hidden" id="fErr"></p>
+    <button class="btn gold" id="btnOrder" style="width:100%;margin-top:18px">Buat Pesanan — <span id="btnPrice">Rp 2.000</span></button>
+  </section>
+
+  <!-- LANGKAH 2: BAYAR -->
+  <section class="card hidden" id="stepPay">
+    <h2>2. Bayar <span id="payAmount">Rp 2.000</span></h2>
+    <p class="sub">Simpan Order ID ini — ini bukti pesananmu.</p>
+    <div class="orderid" id="orderId">—</div>
+    <div class="payinfo" id="payInfo"></div>
+    <ol class="steps">
+      <li><span>Bayar tepat <b id="payAmount2">Rp 2.000</b> lewat metode yang kamu pilih di atas.</span></li>
+      <li><span>Setelah bayar, tekan tombol di bawah. Premium langsung aktif — tanpa nunggu owner.</span></li>
+      <li><span>Buka WhatsApp, ketik <code>.amsend emailkamu@gmail.com</code> — langsung bisa dipakai.</span></li>
+    </ol>
+    <p class="err hidden" id="pErr"></p>
+    <button class="btn" id="btnPaid" style="width:100%;margin-top:18px">✅ Saya Sudah Bayar — Aktifkan Premium</button>
+    <button class="btn ghost" id="btnBack" style="width:100%;margin-top:10px">← Ubah data</button>
+  </section>
+
+  <!-- LANGKAH 3: SUKSES -->
+  <section class="card hidden" id="stepDone">
+    <h2>✅ Premium Aktif!</h2>
+    <p class="sub" id="doneText"></p>
+    <ol class="steps">
+      <li><span>Buka WhatsApp, ketik <code>.cekpremium</code> untuk melihat masa aktifmu.</span></li>
+      <li><span>Ketik <code>.amsend emailkamu@gmail.com</code> untuk kirim permintaan aktivasi AM.</span></li>
+      <li><span>Cek email (termasuk spam), salin linknya, lalu <code>.amverif emailkamu@gmail.com &lt;link&gt;</code></span></li>
+    </ol>
+    <a class="btn" href="index.html" style="width:100%;margin-top:18px">Kembali ke Beranda</a>
+  </section>
+
+  <!-- CEK STATUS -->
+  <section class="card">
+    <h2>Cek status Premium</h2>
+    <p class="sub">Sudah beli tapi lupa sampai kapan? Cek di sini.</p>
+    <label for="cPhone">Nomor WhatsApp</label>
+    <input type="tel" id="cPhone" inputmode="numeric" placeholder="628123456789">
+    <p class="err hidden" id="cErr"></p>
+    <p class="ok hidden" id="cOk"></p>
+    <button class="btn ghost" id="btnCheck" style="width:100%;margin-top:14px">Cek Status</button>
+  </section>
+
+  <section class="card">
+    <h2>Catatan penting</h2>
+    <p class="sub" style="margin-bottom:0">Halaman ini memakai mode <b>auto-aktif setelah konfirmasi bayar</b>: begitu kamu menekan "Saya Sudah Bayar", Premium langsung aktif tanpa verifikasi manual. Ini bukan verifikasi gateway pembayaran asli (seperti Midtrans/Tripay). Kalau owner mau gateway asli, tinggal ganti fungsi konfirmasi di backend (<code>POST /api/premium/activate</code> di <code>bot-backend/index.js</code>).</p>
+  </section>
+
+  <footer>WaBot · Premium · Paket Biasa Rp 2.000 / 30 hari · Paket Standar Rp 5.000 / 30 hari</footer>
+</main>
+
+<script src="config.js"></script>
+<script>
+// Fallback kalau config.js gagal dimuat — isinya sama dengan config.js.
+const FALLBACK_PLANS = [
+  { id: "biasa", name: "Paket Biasa", price: 2000, days: 30, tag: "Paling laris", features: [".amsend <email> — kirim permintaan aktivasi AM", ".amverif <email> <link> — verifikasi pakai link email", ".cekpremium — cek masa aktif Premium kamu"] },
+  { id: "standar", name: "Paket Standar", price: 5000, days: 30, tag: "Paling lengkap", features: ["Semua isi Paket Biasa (.amsend, .amverif, .cekpremium)", "AI HD — .wink, .remini, .toanime, .tokartun, .to3d", "Downloader — .tiktok, .ig, .fb, .yt, .play", "Stiker — .sticker, .brat, .bratvid2"] }
+];
+const CFG = (window.WABOT_CONFIG && window.WABOT_CONFIG.PREMIUM) || {};
+const FALLBACK_API = CFG.apiBase || ((window.WABOT_CONFIG || {}).apiBase) || "https://wabot-project-production.up.railway.app";
+let API = FALLBACK_API;
+let PLANS = (window.WABOT_CONFIG && Array.isArray(window.WABOT_CONFIG.PLANS) && window.WABOT_CONFIG.PLANS.length)
+  ? window.WABOT_CONFIG.PLANS : FALLBACK_PLANS.slice();
+// Preselect dari URL: premium.html?plan=standar
+const urlPlan = new URLSearchParams(location.search).get("plan");
+let PLAN = PLANS.find((p) => p.id === (urlPlan || "").toLowerCase()) || PLANS[0];
+let PAY = { qrisText: CFG.qrisText || "QRIS", qrisImage: CFG.qrisImage || "", dana: CFG.dana || "", gopay: CFG.gopay || "" };
+const $ = (id) => document.getElementById(id);
+const rp = (n) => "Rp " + Number(n || 0).toLocaleString("id-ID");
+const fmtDate = (iso) => { try { return new Date(iso).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" }); } catch (e) { return iso; } };
+const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+function selectPlan(id, scroll) {
+  const p = PLANS.find((x) => x.id === id);
+  if (!p) return;
+  PLAN = p;
+  applyPlan();
+  if (scroll) $("stepForm").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+function renderPlans() {
+  $("planCards").innerHTML = PLANS.map((p) => (
+    '<div class="plan' + (p.id === PLAN.id ? " sel" : "") + '" data-plan="' + esc(p.id) + '">' +
+    (p.tag ? '<span class="tag">' + esc(p.tag) + "</span>" : "") +
+    "<h3>" + esc(p.name) + "</h3>" +
+    '<div class="pprice">' + rp(p.price) + " <small>/ " + esc(p.days) + " hari</small></div>" +
+    "<ul>" + (p.features || []).map((f) => "<li>" + esc(f) + "</li>").join("") + "</ul>" +
+    '<button type="button" class="btn gold" data-pick="' + esc(p.id) + '">Pilih Paket ini</button></div>'
+  )).join("");
+  $("planPick").innerHTML = PLANS.map((p) => (
+    '<label><input type="radio" name="plan" value="' + esc(p.id) + '"' + (p.id === PLAN.id ? " checked" : "") + "> " +
+    "<b>" + esc(p.name) + "</b> — " + rp(p.price) + " / " + esc(p.days) + " hari</label>"
+  )).join("");
+  document.querySelectorAll("[data-pick]").forEach((b) => { b.onclick = () => selectPlan(b.getAttribute("data-pick"), true); });
+  document.querySelectorAll('input[name="plan"]').forEach((r) => { r.onchange = () => selectPlan(r.value, false); });
+}
+
+function applyPlan() {
+  $("priceTx").textContent = rp(PLAN.price);
+  $("daysTx").textContent = PLAN.days;
+  $("planTx").textContent = PLAN.name;
+  $("featPlanTx").textContent = PLAN.name;
+  $("featList").innerHTML = (PLAN.features || []).map((f) => "<li><b>" + esc(f.split(" — ")[0]) + "</b>" + (f.includes(" — ") ? " — " + esc(f.split(" — ").slice(1).join(" — ")) : "") + "</li>").join("");
+  $("btnPrice").textContent = rp(PLAN.price);
+  $("payAmount").textContent = rp(PLAN.price);
+  $("payAmount2").textContent = rp(PLAN.price);
+  $("danaTx").textContent = PAY.dana ? "— " + PAY.dana : "";
+  $("gopayTx").textContent = PAY.gopay ? "— " + PAY.gopay : "";
+  renderPlans();
+}
+async function loadConfig() {
+  try {
+    const r = await fetch(API + "/api/premium/config");
+    if (r.ok) {
+      const j = await r.json();
+      if (Array.isArray(j.plans) && j.plans.length) {
+        PLANS = j.plans;
+        const keep = PLANS.find((p) => p.id === PLAN.id);
+        PLAN = keep || PLANS[0];
+      } else if (j.plan) { PLAN = j.plan; }
+      if (j.payment) PAY = { ...PAY, ...j.payment };
+    }
+  } catch (e) { /* pakai config.js lokal */ }
+  applyPlan();
+}
+function normPhone(v) {
+  let d = String(v || "").replace(/\D/g, "");
+  if (d.startsWith("0")) d = "62" + d.slice(1);
+  if (d.startsWith("8")) d = "62" + d;
+  return d;
+}
+function showErr(id, msg) { const el = $(id); el.textContent = msg || ""; el.classList.toggle("hidden", !msg); }
+let currentOrder = null;
+
+$("btnOrder").onclick = async () => {
+  showErr("fErr", "");
+  const name = $("fName").value.trim();
+  const phone = normPhone($("fPhone").value);
+  const email = $("fEmail").value.trim().toLowerCase();
+  const method = (document.querySelector('input[name="method"]:checked') || {}).value || "qris";
+  const plan = (document.querySelector('input[name="plan"]:checked') || {}).value || PLAN.id;
+  if (!name) return showErr("fErr", "Nama wajib diisi.");
+  if (phone.length < 10 || phone.length > 15) return showErr("fErr", "Nomor WhatsApp tidak valid. Contoh: 628123456789");
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return showErr("fErr", "Email tidak valid.");
+  $("btnOrder").disabled = true; $("btnOrder").textContent = "Membuat pesanan…";
+  try {
+    const r = await fetch(API + "/api/premium/buy", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name, phone, email, method, plan }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || "Gagal membuat pesanan.");
+    if (j.plan) PLAN = j.plan;
+    if (j.payment) PAY = { ...PAY, ...j.payment };
+    currentOrder = j.order;
+    applyPlan();
+    $("orderId").textContent = currentOrder.orderId;
+    let info = "<b>Paket: " + esc(currentOrder.planName || PLAN.name) + "</b><br><b>Bayar " + rp(currentOrder.price) + "</b> via <b>" + method.toUpperCase() + "</b><br>";
+    if (method === "qris") {
+      info += PAY.qrisImage
+        ? '<img class="qrimg" src="' + esc(PAY.qrisImage) + '" alt="QRIS">'
+        : "Scan QRIS: <b>" + esc(PAY.qrisText) + "</b><br><span style='color:var(--mu)'>Kode QRIS owner tampil di sini setelah owner mengisi gambar QRIS di config.js.</span>";
+    } else if (method === "dana") {
+      info += "Transfer DANA ke nomor: <b>" + esc(PAY.dana) + "</b>";
+    } else {
+      info += "Transfer GoPay ke nomor: <b>" + esc(PAY.gopay) + "</b>";
+    }
+    info += "<br>Nama: <b>" + esc(currentOrder.name) + "</b> · Nomor: <b>" + esc(currentOrder.phone) + "</b> · Email: <b>" + esc(currentOrder.email) + "</b>";
+    $("payInfo").innerHTML = info;
+    $("stepForm").classList.add("hidden");
+    $("stepPay").classList.remove("hidden");
+    try { localStorage.setItem("wabot_premium_order", JSON.stringify(currentOrder)); } catch (e) {}
+    scrollTo(0, 0);
+  } catch (e) {
+    // Backend belum jalan: simpan order lokal supaya tidak hilang.
+    currentOrder = { orderId: "AM-" + Math.random().toString(36).slice(2, 8).toUpperCase(), name, phone, email, method, plan, planName: PLAN.name, price: PLAN.price, days: PLAN.days, offline: true };
+    try { localStorage.setItem("wabot_premium_order", JSON.stringify(currentOrder)); } catch (er) {}
+    showErr("fErr", "Backend belum bisa dihubungi (" + e.message + "). Order ID dibuat lokal: " + currentOrder.orderId + " — coba lagi saat backend online, atau tekan 'Saya Sudah Bayar' untuk mencoba aktivasi ulang.");
+  }
+  $("btnOrder").disabled = false; $("btnOrder").textContent = "Buat Pesanan — " + rp(PLAN.price);
+};
+
+$("btnBack").onclick = () => { $("stepPay").classList.add("hidden"); $("stepForm").classList.remove("hidden"); };
+
+$("btnPaid").onclick = async () => {
+  if (!currentOrder) return;
+  showErr("pErr", "");
+  $("btnPaid").disabled = true; $("btnPaid").textContent = "Mengaktifkan…";
+  try {
+    const r = await fetch(API + "/api/premium/activate", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ orderId: currentOrder.orderId }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || "Aktivasi gagal.");
+    const p = j.premium;
+    $("doneText").textContent = "Premium " + (p.planName || PLAN.name) + " aktif untuk +" + p.phone + " sampai " + fmtDate(p.expiresAt) + " (" + p.days + " hari). Order " + p.orderId + ".";
+    $("stepPay").classList.add("hidden");
+    $("stepDone").classList.remove("hidden");
+    try { localStorage.removeItem("wabot_premium_order"); } catch (e) {}
+    scrollTo(0, 0);
+  } catch (e) {
+    showErr("pErr", "Aktivasi gagal: " + e.message + " Coba lagi sebentar lagi. Kalau Order ID kamu " + currentOrder.orderId + ", Premium akan aktif begitu backend bisa dihubungi.");
+  }
+  $("btnPaid").disabled = false; $("btnPaid").textContent = "✅ Saya Sudah Bayar — Aktifkan Premium";
+};
+
+$("btnCheck").onclick = async () => {
+  showErr("cErr", ""); $("cOk").classList.add("hidden");
+  const phone = normPhone($("cPhone").value);
+  if (phone.length < 10 || phone.length > 15) return showErr("cErr", "Nomor WhatsApp tidak valid. Contoh: 628123456789");
+  try {
+    const r = await fetch(API + "/api/premium/check?phone=" + encodeURIComponent(phone));
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || "Gagal cek status.");
+    if (j.active && j.premium) {
+      $("cOk").textContent = "✅ Premium AKTIF — " + (j.premium.planName || PLAN.name) + " sampai " + fmtDate(j.premium.expiresAt) + " (sisa " + (j.premium.daysLeft != null ? j.premium.daysLeft : "?") + " hari).";
+    } else if (j.premium) {
+      $("cOk").textContent = "⏰ Premium kamu (" + (j.premium.planName || "") + ") HABIS pada " + fmtDate(j.premium.expiresAt) + ". Beli lagi di halaman ini untuk perpanjang.";
+    } else {
+      $("cOk").textContent = "Kamu belum Premium. Pilih paket di atas untuk beli — mulai Rp 2.000 / 30 hari.";
+    }
+    $("cOk").classList.remove("hidden");
+  } catch (e) {
+    showErr("cErr", "Gagal cek: " + e.message);
+  }
+};
+
+// Pulihkan order yang sempat tertunda (backend sempat offline).
+try {
+  const saved = JSON.parse(localStorage.getItem("wabot_premium_order") || "null");
+  if (saved && saved.orderId) { currentOrder = saved; }
+} catch (e) {}
+
+loadConfig();
+</script>
+</body>
+</html>
